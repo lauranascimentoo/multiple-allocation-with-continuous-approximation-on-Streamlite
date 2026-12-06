@@ -4,6 +4,12 @@ Referência: commit 2a9aa07
 
 Entradas mais recentes primeiro. Datas = data do commit (`git log`). "Testes": até 2026-12-05 não havia testes automatizados.
 
+## 2026-12-06 — Grupo A: retornos de erro com 4 valores
+**O que mudou:** `multiple_allocation.py:72,161,166` passam a devolver `(modelo, [], {}, {})`, igual ao retorno normal; novo `tests/test_retornos_erro.py` (3 testes).
+**Por quê:** pendência 3 da auditoria: com 3 valores, `run_model` quebrava no desempacotamento e mascarava a falha real. Base: `6fd6236`.
+**Arquivos:** `multiple_allocation.py`, `tests/test_retornos_erro.py`, `docs/`.
+**Testes:** `pytest -m "not gurobi"`: 10 passed, 8 deselected; `pytest -v`: 18 passed. Os 3 testes novos falham sem a correção.
+
 ## 2026-12-06 — Conferência final de testes e documentação
 **O que mudou:** `pytest==9.2.0` em `requirements.txt`; aviso de data/regeneração no Teste 3; correções em `docs/`: 63 era o nº de microrregiões e as regiões imediatas de SP são 53; distinção entre os **escalares** `params["c_col"]`/`params["c_ent"]` (não usados) e as **matrizes** `c_col`/`c_ent` (usadas); I10 marcado "não implementado, definição a confirmar".
 **Por quê:** revisão pedida antes do commit. Citações `arquivo:linha` e nomes de funções conferidos no commit `2a9aa07`.

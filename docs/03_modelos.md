@@ -54,4 +54,4 @@ Como `x` é relaxada, uma solução com x fracionário (empate) perde o par em `
 `ok` em `run_model` exige `model.Status == GRB.OPTIMAL`, `SolCount > 0` e hubs não vazios (`:125-127`).
 
 ## Retornos de falha
-`solve_multiple_allocation_p_hub` devolve 4 valores no caso normal e no timeout (`:208-213`), mas 3 valores em `:72`, `:161` e `:166` — ver `07_pendencias.md`.
+Todos os caminhos de `solve_multiple_allocation_p_hub` devolvem 4 valores `(modelo, hubs, rotas, x_values)`: sucesso (`:205`), timeout (`:213`) e as falhas de inicialização (`:72`), de otimização (`:161`) e sem solução (`:166`), que devolvem `(None|mdl, [], {}, {})`. Antes da correção (grupo A) esses três devolviam 3 valores e `run_model` quebrava com "not enough values to unpack". `run_model` marca `ok = False` quando não há solução ótima.

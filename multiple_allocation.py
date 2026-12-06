@@ -69,7 +69,7 @@ def _solve_multiple_allocation_p_hub(
         print("Verifique a instalacao e a licenca do Gurobi.")
         print(f"Detalhe do erro: {error}")
         finish_log("ERRO_INICIALIZACAO", detail=f"erro={error}")
-        return None, [], {}
+        return None, [], {}, {}
 
     os.makedirs("Logs", exist_ok=True)
     mdl.Params.LogFile = "Logs/gurobi.log"
@@ -158,12 +158,12 @@ def _solve_multiple_allocation_p_hub(
         print("Verifique a instalacao e a licenca do Gurobi.")
         print(f"Detalhe do erro: {error}")
         finish_log("ERRO_OTIMIZACAO", detail=f"erro={error}")
-        return mdl, [], {}
+        return mdl, [], {}, {}
 
     if mdl.SolCount == 0:
         print("\nNenhuma solucao encontrada.")
         finish_log("SEM_SOLUCAO", detail=f"status={mdl.Status};tempo_gurobi_s={mdl.Runtime:.3f}")
-        return mdl, [], {}
+        return mdl, [], {}, {}
 
     selected_hubs = [k for k in nodes if z[k].X > 0.5]
     selected_routes = {}

@@ -65,5 +65,13 @@ Fixture `resolvido` (escopo `module`): `run_model` para `multiple_normal` e `mul
 
 **Cuidado ao corrigir o filtro `x > 0.5`:** `test_soma_x_um_por_par` e `test_valores_de_referencia` devem continuar passando.
 
+## `tests/test_retornos_erro.py` — retornos de erro (grupo A)
+Verifica que os caminhos de erro devolvem 4 valores e que `run_model` não quebra.
+| Função | Monta | Verifica | Bug que pega | Gurobi |
+|---|---|---|---|---|
+| `test_run_model_nao_quebra_quando_gurobi_nao_inicia` | `gp.Model` trocado por função que levanta `GurobiError`; `run_model` para MT e MAC (11 nós, p=5, α=0,5) | `ok is False`, sem chave `error` (falha tratada, sem "unpack"), `selected_hubs == []`, `x_values == {}` | retorno de 3 valores na linha 72 | não (só o import) |
+| `test_erro_na_otimizacao_devolve_4_valores` | modelo real do Gurobi (3 nós) com `optimize()` substituído por `GurobiError` | `len(resultado) == 4` e `resultado[1:] == ([], {}, {})` | linha 161 | sim (cria o modelo) |
+| `test_sem_solucao_devolve_4_valores` | idem com `optimize()` vazio (`SolCount = 0`) | idem | linha 166 | sim (cria o modelo) |
+
 ## Não coberto
 `utils/tabela_alpha.py`, o app Streamlit, I4/I7 isolados, a instância de 53 nós, `test.py` (script manual com instâncias CAB; não é pytest), regressão da transposição de `c_ent` além do valor fixo do Teste 1.
