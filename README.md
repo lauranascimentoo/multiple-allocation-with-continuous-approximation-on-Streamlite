@@ -42,9 +42,9 @@ C_hub(k,m) = alpha × c_hub × distância(k,m)
 
 Na instância atual:
 
-- capacidade do caminhão inter-hub: `Q_hub = 32.000` pacotes;
-- custo do caminhão: `ckm_hub = R$ 6,01/km`;
-- custo unitário: `c_hub = 6,01 / 32.000 = R$ 0,0001878125/pacote·km`;
+- capacidade do caminhão inter-hub: `Q_hub = 50.000` pacotes;
+- custo do caminhão: `ckm_hub = R$ 7,01/km`;
+- custo unitário: `c_hub = 7,01 / 50.000 = R$ 0,0001402/pacote·km`;
 - fator inter-hub padrão: `alpha = 0,75`.
 
 ### Multiple Allocation normal
@@ -99,11 +99,28 @@ de hubs. Os resultados ficam armazenados durante a sessão do Streamlit.
 ├── multiple_allocation_normal.py # Formulação Multiple baseada em distância
 ├── single_allocation.py          # Formulação Single Allocation
 ├── utilidades.py                 # Leitura, mapas, gráficos e logs
+├── utils/                        # run_model, indicadores de comparação, tabela por alpha
+├── tests/                        # Testes pytest (ver docs/05_testes.md)
+├── docs/                         # Documentação técnica (comece por docs/CONTEXTO.md)
 ├── requirements.txt              # Dependências Python
 ├── data/SPdata/                   # Instâncias e dados geográficos
 ├── sp_spatial_gravity_model/      # Geração da instância e matrizes de custo
 └── documentação/                  # Referências acadêmicas do projeto
 ```
+
+## Documentação
+
+| Arquivo | Conteúdo |
+|---|---|
+| [`docs/CONTEXTO.md`](docs/CONTEXTO.md) | Resumo do estado do projeto (para equipe e assistente de IA) |
+| [`docs/01_visao_geral.md`](docs/01_visao_geral.md) | MT × MAC, fluxo de execução, instalação |
+| [`docs/02_dados_e_parametros.md`](docs/02_dados_e_parametros.md) | Instâncias, parâmetros e montagem das matrizes |
+| [`docs/03_modelos.md`](docs/03_modelos.md) | Variáveis, objetivo e restrições |
+| [`docs/04_indicadores.md`](docs/04_indicadores.md) | Indicadores I1 a I10 |
+| [`docs/05_testes.md`](docs/05_testes.md) | Testes pytest (`pytest -m "not gurobi" -v` ou `pytest -v`) |
+| [`docs/06_experimentos.md`](docs/06_experimentos.md) | Scripts, CSV e grade planejada |
+| [`docs/07_pendencias.md`](docs/07_pendencias.md) | Bugs e lacunas conhecidos |
+| [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | Mudanças e decisões datadas |
 
 ## Requisitos
 

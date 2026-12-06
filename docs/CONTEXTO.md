@@ -1,0 +1,61 @@
+# CONTEXTO — MAHLP MT × MAC (cole este arquivo no assistente de IA)
+
+Referência: commit 2a9aa07
+
+Última atualização: 2026-12-06 (commit base `2a9aa07`)
+
+## Objetivo
+Projeto de Iniciação Científica sobre o MAHLP (Multiple Allocation Hub Location Problem, p hubs) no estado de SP.
+Compara o modelo **MT** (tradicional, custo por distância) com o **MAC** (custos de coleta/entrega por aproximação contínua, AC).
+As duas soluções são avaliadas com a **mesma função de custo AC** e comparadas por indicadores (I1–I7 na comparação; I8–I10 só na planilha/app).
+
+## Módulos
+| Arquivo | Responsabilidade |
+|---|---|
+| `utilidades.py::load_sp_instance` | Lê a instância; monta `flow`, `distance` (haversine), `c_col`, `c_ent`, `c_hub` (com α) |
+| `multiple_allocation.py::solve_multiple_allocation_p_hub` | Modelo Gurobi MAC (e núcleo do MT) |
+| `multiple_allocation_normal.py::solve_multiple_allocation_normal` | MT: monta custos por distância e chama o solver acima |
+| `utils/run_model.py::run_model` | Carrega, resolve, desenha mapa e devolve o dicionário de resultado |
+| `utils/indicadores_de_comparacao.py` | Indicadores I1–I7; `executar_comparacao` |
+| `utils/tabela_alpha.py` | Tabela de indicadores por α (**quebrada**, ver pendências) |
+| `app_streamlit.py` | Interface (um modelo por vez; aba "Indicadores de comparação") |
+| `tests/` | 15 testes pytest (ver `05_testes.md`) |
+
+## Funções objetivo (ambas minimizam)
+```
+MAC: Σ flow[i,j] · x[i,j,k,m] · ( c_col[i,k] + c_hub[k,m] + c_ent[m,j] )   (multiple_allocation.py:135-143)
+MT : mesma expressão, com c_col[i,k]=distance[i,k], c_hub[k,m]=α·distance[k,m], c_ent[m,j]=distance[m,j]
+     (multiple_allocation_normal.py:27-41) → unidade km·pacote, sem custo unitário c nem custo interno
+```
+`x` é CONTINUOUS (relaxada), sem `ub` explícito. `z` é BINARY. Restrições: Σz = p; Σ_km x = 1 por par; Σ_m x[i,j,k,m] ≤ z[k]; Σ_m x[i,j,m,k] ≤ z[k].
+
+## Parâmetros atuais
+| Item | Valor | Onde |
+|---|---|---|
+| Instância principal | `data/SPdata/sp11_intermediarias_instancia_completa.txt` (11 nós, 110 pares) | — |
+| Instância grande | `sp53_imediatas_instancia_completa.txt` (53 nós, 2756 pares; sem execução registrada) | — |
+| p | 5 (padrão fixo em `utilidades.py:102`) | — |
+| α | 0,75 (padrão); testes usam 0,5 | `utilidades.py:25` |
+| `c_hub` escalar | 0,0001402 (= ckm_hub/Q_hub = 7,01/50000) | arquivo de instância |
+| Q_col = Q_ent | 20100 (escalar global; **lido mas nunca usado: Q não influencia nenhuma conta**; só `c_hub` entra, `utilidades.py:96-100`) | arquivo de instância |
+| Q_hub / ckm_hub | 50000 / 7,01 | arquivo de instância |
+| gamma, T | 0,01 / 100000 | arquivo de instância |
+| `params["c_col"]`, `params["c_ent"]` (escalares, não usados; as matrizes `c_col`/`c_ent` são usadas), `beta_*` | 1,8 / 5,15 | arquivo de instância |
+
+## Indicadores (comparação MT × MAC)
+I1 hubs em comum · I2 Jaccard dos hubs · I3 % de demanda realocada e pares alterados · I4 distância média de coleta/entrega (haversine) ·
+I5 perfil de custos (coleta, entrega, inter-hub, total, por pacote; regra AC) · I6 benefício % do MAC sobre o MT (usa total de I5) · I7 tempo e gap.
+I8 % do fluxo por rotas de 1 × 2 hubs · I9 arcos inter-hub usados, arco principal e volume · I10 distância inter-hub (**não implementado; definição a confirmar, provável: média da distância inter-hub ponderada pelo fluxo**). I8–I10 existem **só no app** (I8, I9) ou não existem (I10), fora da comparação e do CSV.
+
+## Testes
+15 testes (9 sem Gurobi + 6 com `@pytest.mark.gurobi`). `pytest -m "not gurobi" -v` ou `pytest -v`. Último resultado (2026-12-06): **15 passed** (9 sem Gurobi). Valores congelados (α=0,5, p=5, 11 nós; parâmetros de 06/12/2026): Teste 1 total 257.404,969173; Teste 2 inter-hub 249,9526124 (α=0,75) e 166,6350750 (α=0,5); Teste 3 `C_AC_SAC` 239.987,5485, `C_AC_ST` 244.386,0082, B_AC 1,7998 %. Regenerar se os parâmetros AC mudarem.
+
+## 5 pendências principais (detalhe em `07_pendencias.md`)
+1. `x_values` guarda só `x > 0.5` (`multiple_allocation.py:173`): com x relaxado, empates fracionários perdem fluxo em I3/I4/I5.
+2. `utils/tabela_alpha.py` aponta para instância inexistente e usa grade de α errada.
+3. Q não é parametrizável; A_i, N_i, demanda municipal e o gerador AC não estão no repositório (submódulo `sp_spatial_gravity_model` vazio).
+4. Não há grade p × α × Q, VRP/CVRP nem seleção de casos "redes parecidas/diferentes".
+5. Retornos de erro com 3 valores (`multiple_allocation.py:72,161,166`) quebram o desempacotamento de 4 valores em `run_model`.
+
+## Regra de manutenção
+A cada mudança no código: (1) adicionar uma entrada no `CHANGELOG.md`; (2) atualizar o arquivo de `docs/` afetado; (3) atualizar a data e o status dos testes no `CONTEXTO.md`; (4) remover de `07_pendencias.md` o que foi resolvido. Os números de linha citados referem-se ao commit indicado no topo de cada arquivo.

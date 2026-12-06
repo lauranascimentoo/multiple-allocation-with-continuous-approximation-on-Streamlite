@@ -1,0 +1,69 @@
+# 05 — Testes
+
+Referência: commit 2a9aa07
+
+Objetivo: **congelar o comportamento correto** dos cálculos de custo antes de corrigir bugs. Nenhum teste altera código-fonte.
+
+## Como rodar
+```bash
+pip install pytest          # não está em requirements.txt
+pytest -m "not gurobi" -v   # 9 testes, sem solver
+pytest -v                   # 15 testes, com Gurobi
+```
+`pytest.ini`: `testpaths = tests`; marcador `gurobi`.
+
+**Último resultado (2026-12-06, commit-base `2a9aa07`, pytest 9.2.0):** 15/15 passaram em 4,5 s; sem Gurobi, 9/9 em 0,29 s (execuções anteriores: 3,6 s e 0,09 s). O `pytest==9.2.0` está em `requirements.txt`.
+
+## Quando e como regenerar os valores fixos
+Os números fixos de `test_custo_hub_unico.py` (coleta/entrega/total) valem para os parâmetros da instância em 2026-12-06. Regenerar quando mudarem as matrizes AC (nova instância, Q parametrizado, novos `c_col`/`c_ent`):
+1. Rodar o cálculo manual do Teste 1 (`Σ w·(c_col[i,1]+c_hub[1,1]+c_ent[1,j])`) com a instância nova.
+2. Conferir que `objetivo_manual` = `perfil["custo_total"]` (o teste de igualdade não tem número fixo e continua valendo).
+3. Substituir `COLETA`, `ENTREGA`, `TOTAL` e atualizar o comentário com a data.
+Os valores de referência do Teste 3 (hubs, `C_AC_*`, I1–I3) mudam com instância, α, p **e podem variar com a versão do Gurobi**; regenerar rodando `pytest -v` e conferindo com `tabela_alpha`. Os do Teste 2 (249,95 e 166,64) só mudam se `c_hub` escalar, `distance` ou `flow[(1,2)]` mudarem. Os valores de 19/10 (total 187.629,69) estão obsoletos.
+
+## Fixtures — `tests/conftest.py`
+| Fixture | Monta |
+|---|---|
+| `data_11` (session) | `utilidades.load_sp_instance(<raiz>/data/SPdata/sp11_intermediarias_instancia_completa.txt, n_limit=11, override_p=5, alpha=0.5)`, os mesmos argumentos de `run_model` (`utils/run_model.py:35-40`) |
+| `data_11_factory(alpha, p=5)` | idem com α/p pedidos, com cache |
+Ambas conferem 11 nós e 110 pares. Caminho absoluto com `pathlib`, sem `os.chdir`. O `conftest.py` define `MPLBACKEND=Agg` e `SP_SKIP_PLOT_SHOW=1` e põe a raiz em `sys.path`.
+
+## `tests/test_custo_hub_unico.py` — Teste 1 (sem Gurobi)
+Monta: `x = {(i,j,1,1): 1.0}` para todo par de `flow` (todo o fluxo pelo hub 1; p=5, α=0,5, 11 nós). Tolerância: `rel_tol=1e-9, abs_tol=1e-6`.
+
+| Função | Calcula e compara | Esperado | Bug que pega | Gurobi |
+|---|---|---|---|---|
+| `test_total_igual_objetivo_manual` | `perfil["custo_total"]` = `Σ w·x·(c_col[i,k]+c_hub[k,m]+c_ent[m,j])` | igualdade | indicador usar fórmula diferente do objetivo do MAC (c ou α a mais, termo interno à parte, matriz trocada) | não |
+| `test_valores_fixos` | coleta, entrega, inter-hub, total | 128702,484587; 128702,484587; 0; 257404,969173 | mudança silenciosa nas matrizes (ex.: reintrodução do erro de transposição de `c_ent`, `utilidades.py:87`) | não |
+| `test_total_e_soma_das_partes` | `total = coleta + entrega + inter_hub` | igualdade | componente fora do total | não |
+| `test_custo_por_pacote` | `custo_por_pacote = total / Σ flow` | igualdade | divisor errado (ex.: nº de pares) | não |
+| `test_fluxo_zero_levanta_value_error` | `indicador5_perfil_custos` com todos os fluxos 0 | `ValueError` | divisão por zero ou NaN silencioso | não |
+| `test_chaves_exatas` | `set(perfil)` | `{custo_coleta, custo_entrega, custo_inter_hub, custo_total, custo_por_pacote}` | volta de `custo_acesso`/`custo_interno` | não |
+
+## `tests/test_custo_dois_hubs.py` — Teste 2 (sem Gurobi)
+Monta: par (1,2), rota 1→hub 1→hub 2→2, `x={(1,2,1,2):1.0}`, `flow_par={(1,2): w}`. Fórmula independente da matriz: `inter-hub = w(1,2) · α · params["c_hub"] · distance[(1,2)]`. `rel_tol=1e-9`.
+
+| Função | Calcula e compara | Esperado | Bug que pega | Gurobi |
+|---|---|---|---|---|
+| `test_inter_hub[0.75]` | α=0,75: inter-hub, coleta = `w·c_col[(1,1)]`, entrega = `w·c_ent[(2,2)]` | 249,9526124 e a fórmula | α omitido ou aplicado 2x na matriz; troca coleta/entrega | não |
+| `test_inter_hub[0.5]` | idem, α=0,5 | 166,6350750 | idem | não |
+| `test_alpha_uma_unica_vez` | `inter(0,75) / inter(0,5)` | 1,5 | α aplicado duas vezes → razão 2,25 | não |
+
+## `tests/test_consistencia_solver.py` — Teste 3 (`@pytest.mark.gurobi`)
+Fixture `resolvido` (escopo `module`): `run_model` para `multiple_normal` e `multiple_ca` (instância de 11 nós, p=5, α=0,5, `time_limit=300`), depois `executar_comparacao(t, ac, alpha=0.5)`. Pula (`importorskip`) se `gurobipy` faltar ou a licença falhar. Notação: `C_AC_ST` e `C_AC_SAC` = `custo_total` do I5 do MT e do MAC; `B_AC = 100·(C_AC_ST−C_AC_SAC)/C_AC_ST`.
+
+| Função | Calcula e compara | Esperado / tolerância | Bug que pega |
+|---|---|---|---|
+| `test_otimo_gap_zero` | `model_status == OPTIMAL`, `gap` | gap 0 (`abs 1e-9`) | modelo não ótimo contaminando a comparação |
+| `test_custo_igual_objetivo_e_ordem` | `C_AC_SAC` vs `ac["objective"]`; `C_AC_SAC ≤ C_AC_ST`; `B_AC` vs I6 | `rel 1e-9, abs 1e-4`; folga `1e-6`; `rel 1e-9` | avaliação diferente do objetivo do solver; MT melhor que o MAC na função que o MAC otimiza |
+| `test_soma_x_um_por_par` | Σ_km x por par, nos dois modelos; conjunto de pares = `flow` | 1 ± 1e-6 | filtro `x > 0.5` descartando fluxo fracionário |
+| `test_mesmas_matrizes` | `flow`, `c_col`, `c_ent`, `c_hub_matrix` iguais em T e AC | igualdade | avaliação com matrizes diferentes |
+| `test_valores_de_referencia` | hubs, `C_AC_SAC`, `C_AC_ST`, B, I1, I2, I3 | hubs MT {1,2,3,5,8}, MAC {1,2,8,9,11}; 239987,5485243802; 244386,0082037; 1,7998 % (`rel 1e-4`); I1=3; I2=0,4286 (`abs 1e-4`); I3=46,60 % (`abs 5e-3`) e 90 pares; `rel 1e-6` | regressão em qualquer modelo/indicador |
+| `test_c_col_diferente_levanta_value_error` | `deepcopy` do MAC com um valor de `c_col` alterado | `ValueError` | `executar_comparacao` aceitar soluções com dados diferentes |
+
+**Efeitos colaterais do Teste 3:** `monkeypatch` redireciona `utils.run_model.OUTPUTS_DIR` para um diretório temporário (os PNG não sobrescrevem `outputs/`) e troca `multiple_allocation.write_execution_log` por função vazia (sem `Logs/gurobi_execucoes.log`). **`Logs/gurobi.log` continua sendo escrito** em caminho fixo relativo (`multiple_allocation.py:74-75`), em `Logs/` da raiz (ignorado pelo Git), porque `run_model` faz `os.chdir(ROOT_DIR)`.
+
+**Cuidado ao corrigir o filtro `x > 0.5`:** `test_soma_x_um_por_par` e `test_valores_de_referencia` devem continuar passando.
+
+## Não coberto
+`utils/tabela_alpha.py`, o app Streamlit, I4/I7 isolados, a instância de 53 nós, `test.py` (script manual com instâncias CAB; não é pytest), regressão da transposição de `c_ent` além do valor fixo do Teste 1.
