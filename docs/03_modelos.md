@@ -1,6 +1,6 @@
 # 03 — Modelos MT e MAC
 
-Referência: commit 71bcb2e
+Referência: commit b335f6b + alterações do passo 3 (ainda não commitadas)
 
 Implementação única: `multiple_allocation.py::_solve_multiple_allocation_p_hub` (linha 46). O MT só troca as matrizes de custo.
 

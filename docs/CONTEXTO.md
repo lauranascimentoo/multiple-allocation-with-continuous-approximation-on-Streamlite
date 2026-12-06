@@ -1,13 +1,13 @@
 # CONTEXTO — MAHLP MT × MAC (cole este arquivo no assistente de IA)
 
-Referência: commit 71bcb2e
+Referência: commit b335f6b + alterações do passo 3 (ainda não commitadas)
 
-Última atualização: 2026-12-06 (passo 2: correções A, B e C)
+Última atualização: 2026-12-06 (conferência final dos passos 1–3)
 
 ## Objetivo
 Projeto de Iniciação Científica sobre o MAHLP (Multiple Allocation Hub Location Problem, p hubs) no estado de SP.
 Compara o modelo **MT** (tradicional, custo por distância) com o **MAC** (custos de coleta/entrega por aproximação contínua, AC).
-As duas soluções são avaliadas com a **mesma função de custo AC** e comparadas por indicadores (I1–I7 na comparação; I8–I10 só na planilha/app).
+As duas soluções são avaliadas com a **mesma função de custo AC** e comparadas por indicadores I1–I10 (todos na comparação e no CSV).
 
 ## Módulos
 | Arquivo | Responsabilidade |
@@ -16,10 +16,10 @@ As duas soluções são avaliadas com a **mesma função de custo AC** e compara
 | `multiple_allocation.py::solve_multiple_allocation_p_hub` | Modelo Gurobi MAC (e núcleo do MT) |
 | `multiple_allocation_normal.py::solve_multiple_allocation_normal` | MT: monta custos por distância e chama o solver acima |
 | `utils/run_model.py::run_model` | Carrega, resolve, desenha mapa e devolve o dicionário de resultado |
-| `utils/indicadores_de_comparacao.py` | Indicadores I1–I7; `executar_comparacao` |
-| `utils/tabela_alpha.py` | Tabela de indicadores por α (roda; grade de α e colunas ainda a ajustar) |
+| `utils/indicadores_de_comparacao.py` | Indicadores I1–I10; `executar_comparacao` |
+| `utils/tabela_alpha.py` | Tabela de indicadores por α no formato da planilha (47 colunas, 8 α); `python -m utils.tabela_alpha` |
 | `app_streamlit.py` | Interface (um modelo por vez; aba "Indicadores de comparação") |
-| `tests/` | 24 testes pytest (ver `05_testes.md`) |
+| `tests/` | 36 testes pytest (ver `05_testes.md`) |
 
 ## Funções objetivo (ambas minimizam)
 ```
@@ -45,21 +45,21 @@ MT : mesma expressão, com c_col[i,k]=distance[i,k], c_hub[k,m]=α·distance[k,m
 | `beta_col` (lido, não usado) | 5,15 | arquivo de instância |
 | `beta_ent` (lido, não usado) | 5,15 | arquivo de instância |
 
-## Indicadores (comparação MT × MAC)
+## Indicadores (comparação MT × MAC, `utils/indicadores_de_comparacao.py`)
 I1 hubs em comum · I2 Jaccard dos hubs · I3 % de demanda realocada e pares alterados · I4 distância média de coleta/entrega (haversine) ·
-I5 perfil de custos (coleta, entrega, inter-hub, total, por pacote; regra AC) · I6 benefício % do MAC sobre o MT (usa total de I5) · I7 tempo e gap.
-I8 % do fluxo por rotas de 1 × 2 hubs · I9 arcos inter-hub usados, arco principal e volume · I10 distância inter-hub (**não implementado; definição a confirmar, provável: média da distância inter-hub ponderada pelo fluxo**). I8–I10 existem **só no app** (I8, I9) ou não existem (I10), fora da comparação e do CSV.
+I5 perfil de custos (coleta, entrega, inter-hub, total, por pacote; regra AC) · I6 benefício % do MAC sobre o MT (usa total de I5) · I7 tempo e gap ·
+I8 % do volume por rotas de dois hubs / um hub e volume com dois hubs · I9 arcos inter-hub usados, arco principal e seu volume · I10 distância inter-hub por pacote (`Σ_{k≠m} w·x·d(k,m) / Σ w·x`; reproduz a planilha). `C_AC_ST`, `C_AC_SAC` e `B_AC (%)` = custo total AC de MT e MAC e benefício (não é custo de acesso).
 
 ## Testes
-24 testes (16 sem Gurobi + 8 com `@pytest.mark.gurobi`). `pytest -m "not gurobi" -v` ou `pytest -v`. Último resultado (2026-12-06): **24 passed** (16 sem Gurobi). Valores congelados (α=0,5, p=5, 11 nós; parâmetros de 06/12/2026): Teste 1 total 257.404,969173; Teste 2 inter-hub 249,9526124 (α=0,75) e 166,6350750 (α=0,5); Teste 3 `C_AC_SAC` 239.987,5485, `C_AC_ST` 244.386,0082, B_AC 1,7998 %. Regenerar se os parâmetros AC mudarem.
+36 testes (25 sem Gurobi + 11 com `@pytest.mark.gurobi`). `pytest -m "not gurobi" -v` ou `pytest -v`. Último resultado (2026-12-06): **36 passed** (25 sem Gurobi). Valores congelados (α=0,5, p=5, 11 nós; parâmetros de 06/12/2026): Teste 1 total 257.404,969173; Teste 2 inter-hub 249,9526124 (α=0,75) e 166,6350750 (α=0,5); Teste 3 `C_AC_SAC` 239.987,5485, `C_AC_ST` 244.386,0082, B_AC 1,7998 %. Regenerar se os parâmetros AC mudarem.
 
 ## 5 pendências principais (detalhe em `07_pendencias.md`)
-1. `utils/tabela_alpha.py` (já roda) ainda usa `ALPHAS` antigos e o CSV não tem as colunas `C_AC_ST`/`C_AC_SAC`/`B_AC` nem I8–I10.
-2. Q não é parametrizável e **nenhum parâmetro AC escalar é usado nas contas** (só `c_hub`); A_i, N_i, demanda municipal e o gerador AC não estão no repositório (submódulo `sp_spatial_gravity_model` vazio).
-3. Não há grade p × α × Q, seleção de casos "redes parecidas/diferentes" nem reaproveitamento da solução do MT.
-4. VRP/CVRP inexistente.
-5. I8–I10 fora da comparação (I10 sem definição); I7 sem `NodeCount`.
-Resolvidas no passo 2 (2026-12-06): retornos de erro com 4 valores; x em [0,1] com extração completa (`x > 1e-9`) e validação Σx = 1; `tabela_alpha.py` roda.
+1. Duas versões da instância/leitura de `c_ent` já usadas (antiga Q=650, atual Q=20100); qual segue as instruções de 10/11 não é verificável. Q é escalar fixo e o gerador AC está fora do repositório (submódulo vazio); nenhum parâmetro AC escalar é usado nas contas.
+2. `c_ent` é a mesma matriz que `c_col` (coleta = entrega nas tabelas); confirmar se é intencional.
+3. MT em α=1 tem soluções ótimas múltiplas: o custo AC da solução do MT varia com `Seed`; propor critério de desempate/`Seed`/`Threads` fixos. `MIPGap` padrão 1e-4.
+4. Não há grade p × α × Q, seleção de casos "redes parecidas/diferentes", nem VRP/CVRP.
+5. I7 sem `NodeCount`; app sem MT e MAC lado a lado e sem seletor de Q; instância de 53 nós sem execução registrada.
+Resolvidas no passo 2: retornos de erro com 4 valores; x em [0,1] com extração completa e Σx = 1; `tabela_alpha.py` roda. No passo 3: α {0,2; 0,8} e `C_AC_*`/`B_AC`; I8–I10; cópia datada do CSV. Conferência final (2026-12-06): tabela confere com a planilha em α = 0; 0,3; 0,5; 0,75.
 
 ## Regra de manutenção
 A cada mudança no código: (1) adicionar uma entrada no `CHANGELOG.md`; (2) atualizar o arquivo de `docs/` afetado; (3) atualizar a data e o status dos testes no `CONTEXTO.md`; (4) remover de `07_pendencias.md` o que foi resolvido. Os números de linha citados referem-se ao commit indicado no topo de cada arquivo.

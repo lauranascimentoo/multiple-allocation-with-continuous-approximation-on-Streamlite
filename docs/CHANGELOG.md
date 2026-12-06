@@ -1,8 +1,33 @@
 # CHANGELOG
 
-Referência: commit 71bcb2e
+Referência: commit b335f6b + alterações do passo 3 (ainda não commitadas)
 
 Entradas mais recentes primeiro. Datas = data do commit (`git log`). "Testes": até 2026-12-05 não havia testes automatizados.
+
+## 2026-12-06 — Conferência final dos passos 1 a 3
+**O que mudou:** só `docs/`: pendências sobre versões da instância, `c_ent` = `c_col` e empate do MT em α=1 (com 3 execuções e variação por `Seed`); nota em `02_dados_e_parametros.md`; `07_pendencias.md` sem itens resolvidos (`pytest` já está em `requirements.txt`).
+**Por quê:** pedido de conferência. Nada no código-fonte foi alterado.
+**Arquivos:** `docs/`.
+**Testes:** `pytest -v`: 36 passed em 20,4 s; `pytest -m "not gurobi" -v`: 25 passed, 11 deselected em 0,49 s. `python -m utils.tabela_alpha`: 8 linhas, 47 colunas, todos "Ótimo"; α = 0; 0,3; 0,5 e 0,75 batem com a planilha (`rel 1e-6`).
+
+## 2026-12-06 — Passo 3, grupo C: exportação
+**O que mudou:** `escrever_csv` (`;`, vírgula decimal, UTF-8 com BOM, NaN vazio); cópia datada `outputs/tabela_alpha_p5_n11_AAAA-MM-DD.csv` além de `tabela_alpha_indicadores.csv`; colunas na ordem da planilha (47).
+**Por quê:** abrir direto no Excel/Google Sheets sem sobrescrever execuções anteriores.
+**Arquivos:** `utils/tabela_alpha.py`, `tests/test_tabela_alpha.py`, `docs/`.
+**Testes:** `pytest -m "not gurobi"`: 25 passed, 11 deselected; `pytest -v`: 36 passed. Linhas α = 0; 0,1; 0,3; 0,5; 0,75 e 1: I1–I7 idênticos ao CSV anterior (exceto tempos).
+
+## 2026-12-06 — Passo 3, grupo B: indicadores I8, I9 e I10
+**O que mudou:** `indicador8_uso_hubs`, `indicador9_arcos_interhub`, `indicador10_distancia_interhub` e as funções puras `agregar_uso_hubs`/`agregar_arcos`; `comparar_solucoes` devolve `indicador_8/9/10`; o app (`route_hub_usage_analysis`, `flow_arc_analysis`) passa a usar as funções puras, sem mudar o que mostra. I10 = `Σ_{k≠m} w·x·d(k,m) / Σ w·x`.
+**Por quê:** completar a planilha "Comparação T-AC". Das três candidatas para o I10, só a dividida pelo volume total reproduziu a planilha (125,0184 e 106,6957).
+**Arquivos:** `utils/indicadores_de_comparacao.py`, `app_streamlit.py`, `utils/tabela_alpha.py`, `tests/test_indicadores_i8_i10.py`, `tests/test_indicadores_gabarito.py`, `docs/`.
+**Testes:** idem; o gabarito do I8 tem tolerância `abs=5e-4` porque a planilha traz valores arredondados.
+
+## 2026-12-06 — Passo 3, grupo A: alphas e colunas da orientadora
+**O que mudou:** `ALPHAS = [0, 0.1, 0.2, 0.3, 0.5, 0.75, 0.8, 1]`; colunas `C_AC_ST`, `C_AC_SAC` e `B_AC (%)` no fim; comentário no topo do arquivo (C_AC é custo total, não custo de acesso).
+**Por quê:** pedido da orientadora. Nenhum α nem coluna existente foi removido ou renomeado.
+**Arquivos:** `utils/tabela_alpha.py`, `tests/test_tabela_alpha.py`.
+**Testes:** `B_AC (%)` = `I6` com `rel 1e-9`.
+**Commits:** os três grupos do passo 3 **não foram commitados** (a pedido). Sugestão de divisão: A (`tabela_alpha.py` alphas/colunas + teste), B (`indicadores_de_comparacao.py`, `app_streamlit.py`, testes de I8–I10), C (exportação + docs). Depois de commitar, atualizar a linha `Referência` dos `docs/`.
 
 ## 2026-12-06 — Referência dos docs atualizada para `71bcb2e`
 **O que mudou:** a linha `Referência: commit …` dos `docs/` passa a apontar para `71bcb2e` (código dos grupos A–C). Números de linha de `multiple_allocation.py` e `tabela_alpha.py` conferidos nesse commit; os demais arquivos-fonte não mudaram desde `2a9aa07`.

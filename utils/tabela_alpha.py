@@ -1,13 +1,22 @@
+"""Tabela de indicadores por alpha (formato da planilha "Comparação T-AC").
 
+C_AC é o CUSTO TOTAL (coleta + inter-hub + entrega) de uma solução avaliada pela
+função de custo AC (matrizes c_col, c_hub e c_ent do MAC). Não é o custo de acesso.
+  C_AC_ST  = C_AC da solução do MT   (= "I5 - Custo total T")
+  C_AC_SAC = C_AC da solução do MAC  (= "I5 - Custo total AC")
+  B_AC (%) = 100 * (C_AC_ST - C_AC_SAC) / C_AC_ST
+"""
 import csv
+import math
 import sys
+from datetime import date
 
 import multiple_allocation_normal
 from configs.paths import OUTPUTS_DIR
 from utils import run_model as run_model_module
 from utils.indicadores_de_comparacao import executar_comparacao
 
-ALPHAS = [0, 0.1, 0.3, 0.5, 0.75, 1]
+ALPHAS = [0, 0.1, 0.2, 0.3, 0.5, 0.75, 0.8, 1]
 INSTANCE = {"relative_path": "data/SPdata/sp11_intermediarias_instancia_completa.txt"}
 N_LIMIT = 11
 P = 5
@@ -80,6 +89,15 @@ def gerar():
         # Indicador 6: Benefício percentual
         i6 = ind["indicador_6"]["beneficio_percentual"]
 
+        # Indicadores 8, 9 e 10
+        i8_t = ind["indicador_8"]["tradicional"]
+        i8_ac = ind["indicador_8"]["aproximacao_continua"]
+        i9_t = ind["indicador_9"]["tradicional"]
+        i9_ac = ind["indicador_9"]["aproximacao_continua"]
+
+        c_ac_st = i5_t["custo_total"]
+        c_ac_sac = i5_ac["custo_total"]
+
         # Indicador 7: Tempo e gap
         i7_t = ind["indicador_7"]["tradicional"]
         i7_ac = ind["indicador_7"]["aproximacao_continua"]
@@ -128,11 +146,36 @@ def gerar():
             "I7 - Tempo AC (s)": i7_ac["tempo"],
             "I7 - Gap AC (%)": _gap_percentual(i7_ac["gap"]),
 
+            # Indicador 8: uso de hubs (% do volume)
+            "I8 - Dois hubs T (%)": i8_t["dois_hubs_pct"],
+            "I8 - Um hub T (%)": i8_t["um_hub_pct"],
+            "I8 - Volume dois hubs T": i8_t["volume_dois_hubs"],
+            "I8 - Dois hubs AC (%)": i8_ac["dois_hubs_pct"],
+            "I8 - Um hub AC (%)": i8_ac["um_hub_pct"],
+            "I8 - Volume dois hubs AC": i8_ac["volume_dois_hubs"],
+
+            # Indicador 9: arcos inter-hub
+            "I9 - Arcos usados T": i9_t["arcos_usados"],
+            "I9 - Arco principal T": i9_t["arco_principal"],
+            "I9 - Volume arco principal T": i9_t["volume_arco_principal"],
+            "I9 - Arcos usados AC": i9_ac["arcos_usados"],
+            "I9 - Arco principal AC": i9_ac["arco_principal"],
+            "I9 - Volume arco principal AC": i9_ac["volume_arco_principal"],
+
+            # Indicador 10: distância inter-hub por pacote
+            "I10 - Distância inter-hub T": ind["indicador_10"]["tradicional"],
+            "I10 - Distância inter-hub AC": ind["indicador_10"]["aproximacao_continua"],
+
             # Informações complementares dos modelos
             "Objetivo T": sol_t["objective"],
             "Objetivo AC": sol_ac["objective"],
             "Status T": _status(sol_t),
             "Status AC": _status(sol_ac),
+
+            # C_AC: custo total pela função AC (não é custo de acesso)
+            "C_AC_ST": c_ac_st,
+            "C_AC_SAC": c_ac_sac,
+            "B_AC (%)": 100 * (c_ac_st - c_ac_sac) / c_ac_st,
         }
 
         linhas.append(linha)
@@ -148,47 +191,41 @@ def gerar():
     return linhas
 
 
+def _formatar(valor):
+    """Float com 4 casas e vírgula decimal (arredonda só na escrita); NaN vira vazio."""
+    if isinstance(valor, float):
+        if math.isnan(valor):
+            return ""
+        return f"{round(valor, 4):.4f}".replace(".", ",")
+    return valor
+
+
+def escrever_csv(caminho, linhas):
+    """CSV para Excel/Google Sheets: separador ';', vírgula decimal, UTF-8 com BOM."""
+    with open(caminho, "w", newline="", encoding="utf-8-sig") as arquivo:
+        writer = csv.DictWriter(arquivo, fieldnames=list(linhas[0].keys()), delimiter=";")
+        writer.writeheader()
+        for linha in linhas:
+            writer.writerow({k: _formatar(v) for k, v in linha.items()})
+
+
 def main():
     OUTPUTS_DIR.mkdir(exist_ok=True)
 
     linhas = gerar()
 
     caminho = OUTPUTS_DIR / "tabela_alpha_indicadores.csv"
-
-    with open(caminho, "w", newline="", encoding="utf-8-sig") as arquivo:
-        writer = csv.DictWriter(
-            arquivo,
-            fieldnames=list(linhas[0].keys()),
-            delimiter=";",
-        )
-
-        writer.writeheader()
-
-        for linha in linhas:
-            linha_formatada = {
-                k: (
-                    round(v, 4)
-                    if isinstance(v, float)
-                    else v
-                )
-                for k, v in linha.items()
-            }
-
-            writer.writerow({
-                k: (
-                    f"{v:.4f}".replace(".", ",")
-                    if isinstance(v, float)
-                    else v
-                )
-                for k, v in linha_formatada.items()
-            })
-
+    # cópia com parâmetros e data no nome, para não sobrescrever execuções anteriores
+    copia = OUTPUTS_DIR / f"tabela_alpha_p{P}_n{N_LIMIT}_{date.today().isoformat()}.csv"
+    escrever_csv(caminho, linhas)
+    escrever_csv(copia, linhas)
 
     print(f"\n{'=' * 60}")
     print("TABELA DE INDICADORES GERADA")
     print(f"Arquivo: {caminho}")
+    print(f"Cópia: {copia}")
     print(f"Quantidade de alphas: {len(linhas)}")
-    print(f"Quantidade de indicadores: 7")
+    print("Quantidade de indicadores: 10")
     print(f"{'=' * 60}")
 
 

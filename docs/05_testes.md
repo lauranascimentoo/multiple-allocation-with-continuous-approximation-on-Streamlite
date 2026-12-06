@@ -1,18 +1,18 @@
 # 05 — Testes
 
-Referência: commit 71bcb2e
+Referência: commit b335f6b + alterações do passo 3 (ainda não commitadas)
 
 Objetivo: **congelar o comportamento correto** dos cálculos de custo antes de corrigir bugs. Nenhum teste altera código-fonte.
 
 ## Como rodar
 ```bash
 pip install pytest          # não está em requirements.txt
-pytest -m "not gurobi" -v   # 16 testes, sem solver (licença)
-pytest -v                   # 24 testes, com Gurobi
+pytest -m "not gurobi" -v   # 25 testes, sem solver (licença)
+pytest -v                   # 36 testes, com Gurobi
 ```
 `pytest.ini`: `testpaths = tests`; marcador `gurobi`.
 
-**Último resultado (2026-12-06, após o passo 2, pytest 9.2.0):** 24/24 passaram em 6,5 s; `-m "not gurobi"`: 16 passed, 8 deselected em 0,22 s. Os testes de `test_extracao_x.py` e `test_retornos_erro.py` (primeiro teste) não precisam de licença, só do pacote `gurobipy` instalado. O `pytest==9.2.0` está em `requirements.txt`.
+**Último resultado (2026-12-06, passo 3, pytest 9.2.0):** 36/36 passaram em 9,9 s; `-m "not gurobi"`: 25 passed, 11 deselected em 0,28 s. Os testes que importam `gurobipy` mas não resolvem (extração de x, retorno de erro de inicialização, indicadores manuais) rodam sem licença.
 
 ## Quando e como regenerar os valores fixos
 Os números fixos de `test_custo_hub_unico.py` (coleta/entrega/total) valem para os parâmetros da instância em 2026-12-06. Regenerar quando mudarem as matrizes AC (nova instância, Q parametrizado, novos `c_col`/`c_ent`):
@@ -83,6 +83,28 @@ Testa `multiple_allocation._extrair_solucao(valores_x, flow)`, função pura. Im
 | `test_soma_diferente_de_um_levanta_value_error` | soma 0,5 no par (1,2) | `ValueError` com o par na mensagem | fluxo perdido sem aviso |
 | `test_par_sem_nenhuma_rota_levanta_value_error` | par (1,2) sem nenhuma rota | `ValueError` | par ausente aceito |
 | `test_valores_minusculos_sao_descartados` | x=1 e x=1e-12 no mesmo par | 1e-12 fora de `x_values`; rota (1,1) | ruído numérico em `x_values` |
+
+## `tests/test_indicadores_i8_i10.py` — I8, I9 e I10 (sem Gurobi)
+Soluções manuais de 3 nós (`flow` = {(1,2):10, (2,1):4, (1,3):6}; `distance` = 100·|a−b|). Tolerância `rel=1e-9, abs=1e-9`.
+| Função | Monta | Verifica | Bug que pega |
+|---|---|---|---|
+| `test_um_hub_i8_zero_e_cem_por_cento` | todo fluxo pelo hub 1 | I8: 0 % dois hubs, 100 % um hub, volume 0 | k=m contado como inter-hub |
+| `test_um_hub_sem_arcos_e_i10_nan` | idem | 0 arcos, principal `None`, volume 0; I10 = NaN | divisão por zero ou 0 em vez de NaN |
+| `test_uma_rota_1_para_2` | par (1,2) por hub 1→2 | I8 50 %/50 %, volume 10; I9 = 1 arco, `"1->2"`, 10; I10 = 10·100/20 = 50 | denominador errado (volume inter-hub em vez do total) |
+| `test_x_fracionario_divide_o_volume` | x = 0,5/0,5 | volume dois hubs = 5; arco principal 5 | ignorar x fracionário |
+| `test_arco_principal_empate_escolhe_a_primeira_chave` | dois arcos com volume 5 | `"1->2"` | desempate não determinístico |
+| `test_volume_zero_levanta_value_error` | `flow` 0 | `ValueError` (I8 e I10) | divisão por zero |
+| `test_agregar_arcos_ignora_trechos_com_inicio_igual_ao_fim` | rota (1,2,1,1) | só a entrega 1→2 com 10 | arcos de uma região para ela mesma |
+
+## `tests/test_indicadores_gabarito.py` — gabarito da planilha (`@pytest.mark.gurobi`)
+Resolve MT e MAC com α=0, p=5, 11 nós e compara I8, I9, I10 com a planilha. Percentuais `abs=5e-4` (o gabarito é arredondado: 4,892 contra 4,8920253); volumes, distâncias `rel=1e-6`; arcos e arco principal exatos. Pega: mudança de definição do I10 ou erro de volume. **Regenerar** os valores se os parâmetros AC mudarem.
+
+## `tests/test_tabela_alpha.py` — formato da tabela
+| Função | Verifica | Gurobi |
+|---|---|---|
+| `test_alphas_crescentes_e_incluem_os_antigos` | `ALPHAS` ordenado, igual a [0, 0.1, 0.2, 0.3, 0.5, 0.75, 0.8, 1] e contendo os antigos | não |
+| `test_escrever_csv_formato_excel` | BOM UTF-8, `;`, vírgula decimal, NaN vazio | não |
+| `test_colunas_ordem_e_b_ac_igual_i6` | I8–I10 entre `I7 - Gap AC (%)` e `Objetivo T`; 7 colunas finais; `C_AC_ST`/`C_AC_SAC` = I5; `B_AC (%)` = I6 (`rel 1e-9`, antes de arredondar) e = fórmula direta | sim |
 
 ## Não coberto
 `utils/tabela_alpha.py`, o app Streamlit, I4/I7 isolados, a instância de 53 nós, `test.py` (script manual com instâncias CAB; não é pytest), regressão da transposição de `c_ent` além do valor fixo do Teste 1.

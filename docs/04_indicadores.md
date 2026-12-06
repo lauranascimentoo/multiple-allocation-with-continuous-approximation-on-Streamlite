@@ -1,8 +1,8 @@
 # 04 — Indicadores
 
-Referência: commit 71bcb2e
+Referência: commit b335f6b + alterações do passo 3 (ainda não commitadas)
 
-Todos em `utils/indicadores_de_comparacao.py`, agregados por `comparar_solucoes` (`:148`) e chamados por `executar_comparacao` (`:189`), que valida `ok`, `params`, α e a igualdade de `flow`, `c_col`, `c_ent`, `c_hub_matrix` entre as duas soluções.
+Todos em `utils/indicadores_de_comparacao.py`, agregados por `comparar_solucoes` (`:244`) e chamados por `executar_comparacao` (`:297`), que valida `ok`, `params`, α e a igualdade de `flow`, `c_col`, `c_ent`, `c_hub_matrix` entre as duas soluções.
 
 **Regra comum:** I5 e I6 avaliam MT e MAC com as **mesmas matrizes AC** (de `solucao_ac`), pela mesma função. **I4 usa distância haversine**, não custo.
 
@@ -18,31 +18,40 @@ Todos em `utils/indicadores_de_comparacao.py`, agregados por `comparar_solucoes`
 
 Erros: `ValueError` se `sum(flow)==0` (I3, I4, I5) ou `C_T==0` (I6). I5 não multiplica por α nem por c de novo e não tem termo "interno" à parte.
 
-## I8, I9, I10 — só no app, fora da comparação
-Definidos pela planilha "Comparação T-AC" (aba `tabela_alpha_indicadores`). **Nenhum está em `utils/indicadores_de_comparacao.py`, em `comparar_solucoes` ou em `tabela_alpha.py`**; `git log -S"I8 -"` e `-S"Dois hubs T"` (todas as branches) não achou nenhum commit que gerasse essas colunas. A planilha vem de uma versão não versionada do código (e de alphas antigos).
+## I8, I9 e I10 (implementados na comparação)
+Definidos pela planilha "Comparação T-AC" (aba `tabela_alpha_indicadores`). Calculados por `comparar_solucoes` para T e AC, sobre `x_values` completo (inclui x fracionário), e gravados por `tabela_alpha.py`.
 
-| ID | Colunas na planilha | Definição | Função equivalente no app | Status |
-|---|---|---|---|---|
-| I8 | `Dois hubs (%)`, `Um hub (%)`, `Volume dois hubs` (T e AC) | Fluxo por rotas com dois hubs distintos (k≠m) × um hub (k=m). **É por volume**, não por nº de pares: `percentual do fluxo = fluxo_grupo / Σ flow` | `app_streamlit.py::route_hub_usage_analysis` (:232-256), campos `fluxo` e `percentual do fluxo` (fração 0–1; a planilha multiplica por 100) | só no app |
-| I9 | `Arcos usados`, `Arco principal`, `Volume arco principal` (T e AC) | Nº de arcos **inter-hub dirigidos** (k→m, k≠m) com fluxo, o de maior fluxo e seu volume | `app_streamlit.py::flow_arc_analysis` (:191-229), linha de resumo `tipo = "Inter-hub: hub → hub"`: `numero_arcos`, `maior_fluxo_arco`; o arco é a 1ª linha desse tipo | só no app |
-| I10 | `Distância inter-hub` (T e AC) | **Definição a confirmar** (provável: média da distância inter-hub ponderada pelo fluxo) | nenhuma | não implementado |
+| ID | Colunas no CSV (T e AC) | Fórmula (código) | Função | Unidade | Status |
+|---|---|---|---|---|---|
+| I8 | `I8 - Dois hubs (%)`, `I8 - Um hub (%)`, `I8 - Volume dois hubs` | volume = Σ `flow·x`. Dois hubs: rotas com k≠m. `% = 100·volume_grupo / volume_total`; `Volume dois hubs` = volume com k≠m | `indicadores_de_comparacao.py::indicador8_uso_hubs` (`:183`), sobre `agregar_uso_hubs` (`:149`) | % ; pacotes | implementado |
+| I9 | `I9 - Arcos usados`, `I9 - Arco principal`, `I9 - Volume arco principal` | arcos dirigidos k→m (k≠m) com volume > 1e-9; arco de maior volume no formato `"k->m"` (empate: primeiro na ordem das chaves); seu volume. Sem arcos: 0, `None`, 0 | `indicador9_arcos_interhub` (`:205`), sobre `agregar_arcos` (`:162`) | nº; texto; pacotes | implementado |
+| I10 | `I10 - Distância inter-hub` | `Σ_{k≠m} flow·x·distance[k,m] / Σ flow·x` (**divide pelo volume total**, não só o inter-hub). NaN se nenhuma rota usa dois hubs | `indicador10_distancia_interhub` (`:218`) | km por pacote | implementado |
 
-Conferências:
-- I8: na planilha (α=0) 95,108 % + 4,892 % = 100 % e 95.107,97 de ~100.000; compatível com `Σ flow` = 100000 (`T` na instância). A soma de `flow` na instância atual é 100000,000006.
-- I9: "20 arcos" = 5·4, o máximo de arcos dirigidos entre 5 hubs. O arco 1→2 com 21.150,1527 é o valor de `flow[(1,2)]` na linha 1 da matriz de fluxo (21150.152672), ou seja, o par (1,2) sozinho usa esse arco no T. `flow_arc_analysis` usa arcos dirigidos (`(start,end)`, :199-203).
-- I10: o código não calcula distância inter-hub em nenhum lugar. Candidatas, **não verificáveis**: média das distâncias haversine `distance[k,m]` ponderada pelo fluxo das rotas com k≠m; soma; média simples dos arcos usados. Os valores 125,0184 (T) e 106,6957 (AC) estão na escala de `distance` em km (a partir da região 1, de 112 a 534 km na instância atual), o que sugere média, e não soma. Confirmar com a autora da planilha.
-- Nos dois (I8 e I9) o app usa `selected_routes`, que só contém rotas com `x > 0.5`. Com x relaxado e fracionário, o percentual pode não somar 100 % (pendência P1 em `07_pendencias.md`).
+**Definição do I10.** Testei três candidatas com a solução de α=0 (p=5, 11 nós) contra a planilha (T 125,0184; AC 106,6957):
+| Candidata | T | AC | Reproduz? |
+|---|---|---|---|
+| (a) média de `distance[k,m]` ponderada pelo volume só das rotas k≠m | 131,449 | 136,642 | não |
+| **(b) mesma soma dividida pelo volume total** | **125,0184** | **106,6957** | **sim** |
+| (c) média simples das distâncias dos arcos usados | 177,040 | 276,135 | não |
+Escolhida a (b). A planilha não traz a fórmula; a escolha reproduz seus valores, mas confirmar com a orientadora que "por pacote" é a leitura desejada.
 
-## As quatro análises do app e os indicadores
+**Gabarito (α=0, p=5, 11 nós; igual para α=0,1).** I8: T 95,108 % / 4,892 % / 95.107,9747; AC 78,0843 % / 21,9157 % / 78.084,2762. I9: 20 arcos, `1->2`, T 21.150,1527 e AC 31.215,2201. I10: 125,0184 e 106,6957. Conferidos em `tests/test_indicadores_gabarito.py` (percentuais com `abs=5e-4`, porque o gabarito é arredondado: 4,892 contra 4,8920253).
+
+## Análises do app e os indicadores
+Desde o passo 3, o app usa as mesmas funções puras (`agregar_uso_hubs`, `agregar_arcos`); a saída dele não mudou (verificado: `repr` idêntico em 12 comparações, MT e MAC, α ∈ {0; 0,5; 1}).
 | Função (`app_streamlit.py`) | Indicador | Observação |
 |---|---|---|
-| `route_hub_usage_analysis` (:232) | **I8** | por volume e também por nº de rotas |
-| `flow_arc_analysis` (:191) | **I9** (só o tipo inter-hub) | também lista arcos de coleta e entrega, que nenhum indicador usa |
-| `financial_segment_analysis` (:284) | **I5** (mesma decomposição coleta/inter-hub/entrega) | calcula a partir de `route_costs` (`selected_routes`), e não de `x_values`; deve coincidir com I5 quando x é inteiro |
-| `route_hub_cost_analysis` (:259) | nenhum | custo por grupo um hub × dois hubs; sem indicador na planilha |
+| `route_hub_usage_analysis` (:227) | **I8** | usa `agregar_uso_hubs` com as rotas de `selected_routes` (x = 1); acrescenta nº de rotas |
+| `flow_arc_analysis` (:199) | **I9** (só o tipo inter-hub) | usa `agregar_arcos`; também lista arcos de coleta e entrega |
+| `financial_segment_analysis` (:273) | **I5** (mesma decomposição) | calcula a partir de `route_costs` (`selected_routes`), não de `x_values` |
+| `route_hub_cost_analysis` (:248) | nenhum | custo por grupo um hub × dois hubs |
+Diferença: o app parte de `selected_routes` (uma rota por par, só desenho/resumo); I8–I10 partem de `x_values`. São iguais quando x é inteiro.
 
 ## Colunas "Objetivo" e "Status" da planilha
-`Objetivo T` e `Objetivo AC` = `objective` (`ObjVal`) do Gurobi de cada modelo (`utils/run_model.py:131`). **Escalas diferentes:** o do MT está em km·pacote (custo = distância) e o do MAC em custo AC, então não se comparam. A comparação entre modelos usa I5/I6. `Status T/AC` vem de `tabela_alpha.py::_status` (:17-23): "Ótimo", "Limite de tempo" ou "Status n".
+`Objetivo T` e `Objetivo AC` = `objective` (`ObjVal`) do Gurobi de cada modelo (`utils/run_model.py:131`). **Escalas diferentes:** o do MT está em km·pacote e o do MAC em custo AC, então não se comparam. A comparação entre modelos usa I5/I6. `Status T/AC` vem de `tabela_alpha.py::_status` (:26): "Ótimo", "Limite de tempo" ou "Status n".
 
-## Planilha × CSV gerado hoje
-A planilha tem 44 colunas; `tabela_alpha.py` gera 30 (`alpha` até `I7`, mais `Objetivo T/AC` e `Status T/AC`). **Faltam no CSV: todas as colunas de I8, I9 e I10** (14 colunas). Detalhe em `06_experimentos.md`.
+## C_AC_ST, C_AC_SAC e B_AC (%)
+Últimas três colunas do CSV. `C_AC_ST` = `I5 - Custo total T`; `C_AC_SAC` = `I5 - Custo total AC`; `B_AC (%)` = `100·(C_AC_ST − C_AC_SAC)/C_AC_ST`, calculado direto em `tabela_alpha.py::gerar` (igual a `I6` com `rel 1e-9`). C_AC é o **custo total** pela função AC, não o custo de acesso.
+
+## Planilha × CSV gerado
+O CSV tem **47 colunas**: as 44 da planilha, na mesma ordem, mais `C_AC_ST`, `C_AC_SAC` e `B_AC (%)` no fim. Linhas: 8 alphas.

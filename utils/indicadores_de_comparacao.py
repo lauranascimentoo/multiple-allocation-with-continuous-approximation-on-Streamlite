@@ -141,6 +141,102 @@ def indicador7_tempo_gap(solucao_t, solucao_ac):
         "aproximacao_continua": {"tempo": solucao_ac["runtime"], "gap": solucao_ac["gap"]},
     }
 # ---------------------------------------------------------------------------
+# Indicadores 8, 9 e 10: uso de hubs, arcos inter-hub e distância inter-hub
+# Funções puras sobre x_values; o app (route_hub_usage_analysis e
+# flow_arc_analysis) usa agregar_uso_hubs e agregar_arcos.
+# ---------------------------------------------------------------------------
+
+def agregar_uso_hubs(x_values, flow):
+    """Rotas e volume (flow·x) por grupo: 'Um hub' (k = m) e 'Dois hubs' (k != m)."""
+    grupos = {
+        "Um hub": {"rotas": 0, "fluxo": 0},
+        "Dois hubs": {"rotas": 0, "fluxo": 0},
+    }
+    for (i, j, k, m), xijkm in x_values.items():
+        grupo = grupos["Um hub" if k == m else "Dois hubs"]
+        grupo["rotas"] += xijkm
+        grupo["fluxo"] += flow.get((i, j), 0) * xijkm
+    return grupos
+
+
+def agregar_arcos(x_values, flow):
+    """Volume (flow·x) por arco dirigido e tipo de trecho.
+
+    Devolve {(tipo, inicio, fim): volume}; trechos com inicio == fim são ignorados.
+    """
+    arcos = {}
+    for (i, j, k, m), xijkm in x_values.items():
+        volume = flow.get((i, j), 0) * xijkm
+        trechos = [
+            ("Coleta: spoke → hub", i, k),
+            ("Inter-hub: hub → hub", k, m),
+            ("Entrega: hub → spoke", m, j),
+        ]
+        for tipo, inicio, fim in trechos:
+            if inicio == fim:
+                continue
+            chave = (tipo, inicio, fim)
+            arcos[chave] = arcos.get(chave, 0) + volume
+    return arcos
+
+
+def indicador8_uso_hubs(x_values, flow):
+    """% do volume em rotas com dois hubs (k != m) e com um hub (k = m)."""
+    grupos = agregar_uso_hubs(x_values, flow)
+    total = grupos["Um hub"]["fluxo"] + grupos["Dois hubs"]["fluxo"]
+    if total == 0:
+        raise ValueError("Volume total é zero; não é possível calcular o indicador 8.")
+    volume_dois = grupos["Dois hubs"]["fluxo"]
+    return {
+        "dois_hubs_pct": 100.0 * volume_dois / total,
+        "um_hub_pct": 100.0 * grupos["Um hub"]["fluxo"] / total,
+        "volume_dois_hubs": volume_dois,
+    }
+
+
+def _volumes_interhub(x_values, flow):
+    return {
+        (inicio, fim): volume
+        for (tipo, inicio, fim), volume in agregar_arcos(x_values, flow).items()
+        if tipo.startswith("Inter-hub") and volume > EPS
+    }
+
+
+def indicador9_arcos_interhub(x_values, flow):
+    """Arcos dirigidos k -> m (k != m) com volume > 0, arco principal e seu volume."""
+    volumes = _volumes_interhub(x_values, flow)
+    if not volumes:
+        return {"arcos_usados": 0, "arco_principal": None, "volume_arco_principal": 0.0}
+    arco = max(sorted(volumes), key=lambda a: volumes[a])  # empate: o primeiro na ordem das chaves
+    return {
+        "arcos_usados": len(volumes),
+        "arco_principal": f"{arco[0]}->{arco[1]}",
+        "volume_arco_principal": volumes[arco],
+    }
+
+
+def indicador10_distancia_interhub(x_values, flow, distance):
+    """Distância inter-hub por pacote: Σ_{k != m} w·x·d(k,m) / Σ w·x (volume total).
+
+    Definição (b), a única que reproduziu a planilha "Comparação T-AC".
+    NaN se nenhuma rota usa dois hubs.
+    """
+    total = sum(flow[(i, j)] * v for (i, j, _k, _m), v in x_values.items())
+    if total == 0:
+        raise ValueError("Volume total é zero; não é possível calcular o indicador 10.")
+    soma = 0.0
+    volume_interhub = 0.0
+    for (i, j, k, m), v in x_values.items():
+        if k != m:
+            w = flow[(i, j)] * v
+            soma += w * distance[(k, m)]
+            volume_interhub += w
+    if volume_interhub <= EPS:
+        return float("nan")
+    return soma / total
+
+
+# ---------------------------------------------------------------------------
 # Função principal
 # ---------------------------------------------------------------------------
 
@@ -183,6 +279,18 @@ def comparar_solucoes(solucao_t, solucao_ac, flow, distance,
             "beneficio_percentual": indicador6_beneficio(perfil_t["custo_total"], perfil_ac["custo_total"])
         },
         "indicador_7": indicador7_tempo_gap(solucao_t, solucao_ac),
+        "indicador_8": {
+            "tradicional": indicador8_uso_hubs(x_t, flow),
+            "aproximacao_continua": indicador8_uso_hubs(x_ac, flow),
+        },
+        "indicador_9": {
+            "tradicional": indicador9_arcos_interhub(x_t, flow),
+            "aproximacao_continua": indicador9_arcos_interhub(x_ac, flow),
+        },
+        "indicador_10": {
+            "tradicional": indicador10_distancia_interhub(x_t, flow, distance),
+            "aproximacao_continua": indicador10_distancia_interhub(x_ac, flow, distance),
+        },
     }
 
 

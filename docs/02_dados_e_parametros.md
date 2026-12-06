@@ -1,6 +1,6 @@
 # 02 — Dados e parâmetros
 
-Referência: commit 71bcb2e
+Referência: commit b335f6b + alterações do passo 3 (ainda não commitadas)
 
 ## Instâncias (`data/SPdata/`)
 | Arquivo | Nós | Pares em `flow` | Representa |
@@ -43,6 +43,10 @@ Ambos: soma de `flow` ≈ 100000 (= `T`). O app lista qualquer arquivo parseáve
 | `p` | `override_p` ou 5, limitado a n | 102 |
 
 `c_col` e `c_ent` são **custos completos** (percurso interno incluído); `c_hub` **já contém α**. Consequência: nenhuma função de avaliação pode multiplicar por α ou c de novo.
+
+## `c_ent` e `c_col` no arquivo
+As duas matrizes lidas do arquivo são **idênticas** (e também `d_acesso_*`, `d_interno_*` e os parâmetros `_col`/`_ent`). `c_ent[(k,j)] = original_c_ent[(j,k)]` (`utilidades.py:87`) faz `c_ent[(m,j)] = c_col[(j,m)]`: o custo de entregar em j a partir do hub m é o de coletar em j para o hub m. Com `flow` simétrico, coleta e entrega totais coincidem quando as rotas são simétricas.
+Versões já usadas: o arquivo antigo `sp11_instancia_ordenada.txt` (`rho=2`, `Q=650`, `beta=1.15`, `Q_hub=32000`, `ckm_hub=6,01`; coleta via hub 1 = 98.463,40) e o atual. Em 19/10 a leitura de `c_ent` não transpunha (entrega via hub 1 = 89.166,30, total 187.629,69); com o arquivo antigo e a leitura atual o total seria 196.926,79.
 
 ## Origem dos parâmetros AC
 Não verificável no repositório. `A_i` (área IBGE), `N_i` (nº de municípios), demanda municipal (`D_regiao·pop_mun/pop_regiao`), Q e a estimação de `w_ij`, `c_col`, `c_ent` **não aparecem em nenhum `.py`**. O gerador deveria estar em `sp_spatial_gravity_model/`, que é um gitlink (`160000 06aec5f`) sem `.gitmodules` e com diretório vazio. As matrizes são colagens de saída desse gerador.

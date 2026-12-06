@@ -5,7 +5,7 @@ from configs.paths import ROOT_DIR, DATA_DIR
 import streamlit as st
 from utils.run_model import run_model
 from utilidades import load_sp_instance
-from utils.indicadores_de_comparacao import executar_comparacao
+from utils.indicadores_de_comparacao import agregar_arcos, agregar_uso_hubs, executar_comparacao
 
 
 def read_instance_metadata(path):
@@ -188,22 +188,17 @@ def filter_routes(rows, origins, destinations, hubs):
     return sorted(filtered, key=lambda row: row["fluxo"], reverse=True)
 
 
+def _x_das_rotas(result):
+    """x inteiro equivalente às rotas escolhidas (uma rota por par, x = 1)."""
+    return {
+        (origin, destination, first_hub, second_hub): 1.0
+        for (origin, destination), (first_hub, second_hub) in result.get("selected_routes", {}).items()
+    }
+
+
 def flow_arc_analysis(result, flow):
     """Agrega os fluxos OD nos arcos usados e os separa por tipo de trecho."""
-    arc_flows = {}
-
-    for (origin, destination), (first_hub, second_hub) in result.get("selected_routes", {}).items():
-        flow_value = flow.get((origin, destination), 0)
-        segments = [
-            ("Coleta: spoke → hub", origin, first_hub),
-            ("Inter-hub: hub → hub", first_hub, second_hub),
-            ("Entrega: hub → spoke", second_hub, destination),
-        ]
-        for segment_type, start, end in segments:
-            if start == end:
-                continue
-            key = (segment_type, start, end)
-            arc_flows[key] = arc_flows.get(key, 0) + flow_value
+    arc_flows = agregar_arcos(_x_das_rotas(result), flow)
 
     rows = [
         {"tipo": segment_type, "origem_arco": start, "destino_arco": end, "fluxo": value}
@@ -231,18 +226,12 @@ def flow_arc_analysis(result, flow):
 
 def route_hub_usage_analysis(result, flow):
     """Conta rotas e fluxos que usam um hub ou dois hubs distintos."""
-    groups = {
-        "Um hub": {"rotas": 0, "fluxo": 0},
-        "Dois hubs": {"rotas": 0, "fluxo": 0},
-    }
     routes = result.get("selected_routes", {})
+    groups = agregar_uso_hubs(_x_das_rotas(result), flow)
+    for values in groups.values():
+        values["rotas"] = int(round(values["rotas"]))
     total_routes = len(routes)
     total_flow = sum(flow.get(pair, 0) for pair in routes)
-
-    for pair, (first_hub, second_hub) in routes.items():
-        group = "Um hub" if first_hub == second_hub else "Dois hubs"
-        groups[group]["rotas"] += 1
-        groups[group]["fluxo"] += flow.get(pair, 0)
 
     return [
         {

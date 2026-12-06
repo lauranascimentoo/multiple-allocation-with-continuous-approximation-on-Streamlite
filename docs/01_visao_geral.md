@@ -1,6 +1,6 @@
 # 01 — Visão geral
 
-Referência: commit 71bcb2e
+Referência: commit b335f6b + alterações do passo 3 (ainda não commitadas)
 
 ## O que é
 MAHLP: escolher exatamente `p` hubs e, para cada par origem-destino (i,j), uma rota `i → k → m → j` (k, m hubs; k = m permitido) minimizando o custo total. Alocação múltipla: pares com a mesma origem podem usar hubs diferentes.
