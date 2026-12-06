@@ -8,7 +8,7 @@ from utils import run_model as run_model_module
 from utils.indicadores_de_comparacao import executar_comparacao
 
 ALPHAS = [0, 0.1, 0.3, 0.5, 0.75, 1]
-INSTANCE = {"relative_path": "data/SPdata/sp11_instancia_ordenada.txt"}
+INSTANCE = {"relative_path": "data/SPdata/sp11_intermediarias_instancia_completa.txt"}
 N_LIMIT = 11
 P = 5
 TIME_LIMIT = 300
@@ -21,6 +21,11 @@ def _status(solucao):
         GRB.OPTIMAL: "Ótimo",
         GRB.TIME_LIMIT: "Limite de tempo",
     }.get(solucao["model_status"], f"Status {solucao['model_status']}")
+
+
+def _gap_percentual(gap):
+    """Gap em %; vazio (NaN) se o solver nao informou o gap (None)."""
+    return float("nan") if gap is None else 100 * gap
 
 
 def executar(alpha):
@@ -119,9 +124,9 @@ def gerar():
 
             # Indicador 7
             "I7 - Tempo T (s)": i7_t["tempo"],
-            "I7 - Gap T (%)": 100 * i7_t["gap"],
+            "I7 - Gap T (%)": _gap_percentual(i7_t["gap"]),
             "I7 - Tempo AC (s)": i7_ac["tempo"],
-            "I7 - Gap AC (%)": 100 * i7_ac["gap"],
+            "I7 - Gap AC (%)": _gap_percentual(i7_ac["gap"]),
 
             # Informações complementares dos modelos
             "Objetivo T": sol_t["objective"],

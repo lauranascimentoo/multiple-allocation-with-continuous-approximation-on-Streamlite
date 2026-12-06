@@ -5,12 +5,12 @@ Referência: commit 2a9aa07
 ## Scripts de execução
 | Script | Roda | Parâmetros | Salva | Estado |
 |---|---|---|---|---|
-| `utils/tabela_alpha.py` | MT e MAC (`run_model`) para cada α; `executar_comparacao`; uma linha por α | `ALPHAS=[0,0.1,0.3,0.5,0.75,1]`, `INSTANCE=data/SPdata/sp11_instancia_ordenada.txt`, `N_LIMIT=11`, `P=5`, `TIME_LIMIT=300` (`:10-14`) | `outputs/tabela_alpha_indicadores.csv`: `;`, vírgula decimal, 4 casas, `utf-8-sig` (`:146-179`). Valores comparados antes do arredondamento | **Quebrado**: o arquivo não existe em `data/SPdata` (só aparece em commits antigos, ex.: `9c5f0d3`, 2026-09-24). Alphas fora da grade planejada |
+| `utils/tabela_alpha.py` | MT e MAC (`run_model`) para cada α; `executar_comparacao`; uma linha por α | `ALPHAS=[0,0.1,0.3,0.5,0.75,1]`, `INSTANCE=data/SPdata/sp11_instancia_ordenada.txt`, `N_LIMIT=11`, `P=5`, `TIME_LIMIT=300` (`:10-14`) | `outputs/tabela_alpha_indicadores.csv`: `;`, vírgula decimal, 4 casas, `utf-8-sig` (`:151-184`). Valores comparados antes do arredondamento | **Roda** (grupo C, 2026-12-06): `INSTANCE` aponta para `sp11_intermediarias_instancia_completa.txt`; gap `None` vira NaN (`_gap_percentual`, `:26-28`). Alphas fora da grade planejada |
 | `test.py` | MT em instâncias CAB (`data/CABdata/*`, `okelly.txt`, `CAB25.txt`) via `solve_multiple_allocation_normal` | `--p`, `--alpha`, `--n`, `--time-limit`; padrão `15.3.4`, p=3, α=0,4, 300 s | só stdout | Manual, sem asserts; os "ótimos de referência" (`:26-31`) não são comparados |
 | `app_streamlit.py` | uma execução por clique | instância, nº de nós, p, α, `time_limit` (barra lateral) | `outputs/sp_solution_{modelo}.png`; resultados na sessão | Funciona; sem Q |
 Ainda não existe script de grade (ver abaixo).
 
-## CSV de `tabela_alpha.py` — 30 colunas (`:82-131`)
+## CSV de `tabela_alpha.py` — 30 colunas (`:87-136`)
 | Coluna | Significado | Fonte |
 |---|---|---|
 | `alpha` | α usado nos dois modelos | `ALPHAS` |
@@ -33,7 +33,7 @@ Ainda não existe script de grade (ver abaixo).
 | **I8** (3 col. por modelo), **I9** (3), **I10** (1) | **não** (14 colunas ausentes) | sim |
 | Alphas | 0; 0,1; 0,3; 0,5; 0,75; 1 (código atual) | antigos (0; 0,1; 0,3…) |
 | Instância | 11 nós (arquivo inexistente) | 11 nós, p=5 (instância antiga) |
-Nenhum commit gera I8–I10 (ver `04_indicadores.md`). Os CSVs antigos em `outputs/` (`tabela_alpha_{com,sem}_alpha2.csv`, 20/10) usam outro formato (`C_AC(S_T)`, `B_AC (%)`…).
+Nenhum commit gera I8–I10 (ver `04_indicadores.md`). Os CSVs antigos de 20/10 (`tabela_alpha_{com,sem}_alpha2.csv`) foram movidos para `outputs/antigos/` usam outro formato (`C_AC(S_T)`, `B_AC (%)`…).
 
 ## Grade planejada — NÃO IMPLEMENTADA
 | Eixo | Valores |

@@ -6,7 +6,7 @@ Auditoria de 2026-12-06 (commit-base `2a9aa07`). **Passo do plano:** P1 = corrig
 
 | # | Pendência | Arquivo:linha | Impacto | Passo |
 |---|---|---|---|---|
-| 4 | `tabela_alpha.py` com instância inexistente e alphas antigos | `utils/tabela_alpha.py:10-11` | script não roda; grade fora de {0,2; 0,5; 0,8}; sem colunas `C_AC_ST/C_AC_SAC/B_AC`; sem I8–I10 | P1 |
+| 4 | `tabela_alpha.py` com alphas antigos e CSV incompleto | `utils/tabela_alpha.py:10` | grade fora de {0,2; 0,5; 0,8}; sem colunas `C_AC_ST/C_AC_SAC/B_AC`; sem I8–I10 (o script já roda) | P1 |
 | 5 | Submódulo `sp_spatial_gravity_model` vazio (gitlink sem `.gitmodules`) | raiz | `w_ij`, `c_col`, `c_ent`, A_i, N_i, demanda municipal não reproduzíveis | P2 |
 | 6 | **Parâmetros lidos mas nunca usados**: `gamma`, `T`, `rho_*`, `beta_*`, `Q_col`, `Q_ent`, `Q_hub`, `ckm_hub` e os **escalares** `params["c_col"]`, `params["c_ent"]`. As **matrizes** `c_col[(i,k)]` e `c_ent[(m,j)]` são usadas (objetivo do MAC, I5) | `utilidades.py:70-76`, `:68` | Q não influencia nenhuma conta; só `c_hub` entra (`:96-100`). Qualquer alteração desses valores no arquivo não muda resultado | P2 |
 | 7 | Q não parametrizável; `Q_base` inexistente | — | impossível a grade em Q | P2 |
@@ -18,7 +18,7 @@ Auditoria de 2026-12-06 (commit-base `2a9aa07`). **Passo do plano:** P1 = corrig
 | 13 | Mapa fixo nas 11 regiões e título fixo "Solução SP - 11 regiões" | `utilidades.py:259`, `utils/run_model.py:93` | figura enganosa na instância de 53 nós | P2 |
 | 14 | App: sem MT e MAC lado a lado, sem seletor de Q, PNG com nome fixo, default `"50.3"` inexistente | `app_streamlit.py:365`, `:601`; `utils/run_model.py:86` | figura pode ficar defasada | P2 |
 | 15 | Parâmetros espalhados: α=0,75 (`utilidades.py:25`; `app_streamlit.py:12,90,414`), p=5 (`utilidades.py:102`; `app_streamlit.py:18`), `time_limit` 300 | vários | sem configuração central | P3 |
-| 16 | `Logs/gurobi.log` com caminho fixo relativo | `multiple_allocation.py:74-75` | Teste 3 e execuções paralelas escrevem no mesmo arquivo | P3 |
+| 16 | `Logs/gurobi.log` com caminho fixo relativo | `multiple_allocation.py:111-112` | Teste 3 e execuções paralelas escrevem no mesmo arquivo | P3 |
 | 17 | `pytest` fora do `requirements.txt` | `requirements.txt` | instalação manual | P3 |
 | 18 | Código morto: `SOLVERS` (`run_model.py:12`), `common_args` (`:46`), `single_allocation.py`, ramo `single` de `estimate_size`, `#/ 1000` | vários | — | P3 |
 | 19 | `run_model` usa `os.chdir`/`os.environ` globais | `utils/run_model.py:25-34` | não seguro em paralelo | P3 |

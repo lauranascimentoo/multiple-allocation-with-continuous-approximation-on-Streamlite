@@ -4,6 +4,12 @@ Referência: commit 2a9aa07
 
 Entradas mais recentes primeiro. Datas = data do commit (`git log`). "Testes": até 2026-12-05 não havia testes automatizados.
 
+## 2026-12-06 — Grupo C: `tabela_alpha.py` roda
+**O que mudou:** `INSTANCE` aponta para `sp11_intermediarias_instancia_completa.txt`; gap `None` vira NaN em vez de quebrar com `100 * None` (`_gap_percentual`); CSVs antigos de 20/10 movidos de `outputs/` para `outputs/antigos/` (não apagados). `ALPHAS`, nomes de colunas e formato do CSV **não** foram alterados.
+**Por quê:** pendência 4 da auditoria (o script apontava para um arquivo inexistente).
+**Arquivos:** `utils/tabela_alpha.py`, `outputs/antigos/` (ignorado pelo Git), `docs/`.
+**Testes:** `pytest -m "not gurobi"`: 16 passed, 8 deselected; `pytest -v`: 24 passed. O script terminou com código 0; linha α=0,5: custo total T 244.386,0082; AC 239.987,5485; benefício 1,7998 %. Nenhum x fracionário em α ∈ {0; 0,1; 0,3; 0,5; 0,75; 1}, MT e MAC.
+
 ## 2026-12-06 — Grupo B: relaxação de x
 **O que mudou:** `x` com `lb=0.0, ub=1.0`; `x_values` guarda `x > 1e-9` (antes `> 0.5`); nova função `_extrair_solucao` valida Σx = 1 por par (`ValueError`) e escolhe `selected_routes` pela rota de maior x (empate: primeira em ordem de chave); novo `tests/test_extracao_x.py` (6 testes).
 **Por quê:** pendências 1 e 2 da auditoria: com x relaxado, um par com x fracionário sumia de `x_values` e I3/I4/I5 subestimavam o custo sem aviso. Pedido da orientadora de 28/10 (`lb`/`ub`).

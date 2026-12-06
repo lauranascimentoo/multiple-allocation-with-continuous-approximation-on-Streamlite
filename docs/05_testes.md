@@ -7,12 +7,12 @@ Objetivo: **congelar o comportamento correto** dos cálculos de custo antes de c
 ## Como rodar
 ```bash
 pip install pytest          # não está em requirements.txt
-pytest -m "not gurobi" -v   # 9 testes, sem solver
-pytest -v                   # 15 testes, com Gurobi
+pytest -m "not gurobi" -v   # 16 testes, sem solver (licença)
+pytest -v                   # 24 testes, com Gurobi
 ```
 `pytest.ini`: `testpaths = tests`; marcador `gurobi`.
 
-**Último resultado (2026-12-06, commit-base `2a9aa07`, pytest 9.2.0):** 15/15 passaram em 4,5 s; sem Gurobi, 9/9 em 0,29 s (execuções anteriores: 3,6 s e 0,09 s). O `pytest==9.2.0` está em `requirements.txt`.
+**Último resultado (2026-12-06, após o passo 2, pytest 9.2.0):** 24/24 passaram em 6,5 s; `-m "not gurobi"`: 16 passed, 8 deselected em 0,22 s. Os testes de `test_extracao_x.py` e `test_retornos_erro.py` (primeiro teste) não precisam de licença, só do pacote `gurobipy` instalado. O `pytest==9.2.0` está em `requirements.txt`.
 
 ## Quando e como regenerar os valores fixos
 Os números fixos de `test_custo_hub_unico.py` (coleta/entrega/total) valem para os parâmetros da instância em 2026-12-06. Regenerar quando mudarem as matrizes AC (nova instância, Q parametrizado, novos `c_col`/`c_ent`):

@@ -2,7 +2,7 @@
 
 Referência: commit 2a9aa07
 
-Implementação única: `multiple_allocation.py::_solve_multiple_allocation_p_hub` (linha 9). O MT só troca as matrizes de custo.
+Implementação única: `multiple_allocation.py::_solve_multiple_allocation_p_hub` (linha 46). O MT só troca as matrizes de custo.
 
 ## Conjuntos e índices
 `nodes` = regiões 1..n; `flow` = pares (i,j) com fluxo > 0 (i≠j); i origem, j destino, k primeiro hub, m segundo hub.
@@ -10,20 +10,20 @@ Implementação única: `multiple_allocation.py::_solve_multiple_allocation_p_hu
 ## Variáveis
 | Var | Tipo no código | lb/ub | Linha |
 |---|---|---|---|
-| `z[k]` | `GRB.BINARY` | 0/1 | 79 |
-| `x[i,j,k,m]` | `GRB.CONTINUOUS` (relaxada) | `lb=0.0`, `ub=1.0` | 97 |
+| `z[k]` | `GRB.BINARY` | 0/1 | 116 |
+| `x[i,j,k,m]` | `GRB.CONTINUOUS` (relaxada) | `lb=0.0`, `ub=1.0` | 135 |
 
-`x` é criada em lotes de 25 pares (`:86-97`).
+`x` é criada em lotes de 25 pares (`:123-135`).
 
 ## Restrições
 | Restrição | Expressão | Linha |
 |---|---|---|
-| `number_of_hubs` | Σ_k z[k] = p | 101 |
-| `assign_i_j` | Σ_{k,m} x[i,j,k,m] = 1 | 105-110 |
-| `use_first_hub_i_j_k` | Σ_m x[i,j,k,m] ≤ z[k] | 118-121 |
-| `use_second_hub_i_j_k` | Σ_m x[i,j,m,k] ≤ z[k] | 122-125 |
+| `number_of_hubs` | Σ_k z[k] = p | 139 |
+| `assign_i_j` | Σ_{k,m} x[i,j,k,m] = 1 | 143-148 |
+| `use_first_hub_i_j_k` | Σ_m x[i,j,k,m] ≤ z[k] | 156-159 |
+| `use_second_hub_i_j_k` | Σ_m x[i,j,m,k] ≤ z[k] | 160-163 |
 
-## MAC — objetivo (`multiple_allocation.py:129-146`)
+## MAC — objetivo (`multiple_allocation.py:167-184`)
 ```
 min Σ_{(i,j),k,m}  flow[i,j] · ( c_col[i,k] + c_hub[k,m] + c_ent[m,j] ) · x[i,j,k,m]
 ```
@@ -33,7 +33,7 @@ Matrizes de `load_sp_instance` (`utils/run_model.py:55-68`). Unidade: custo AC (
 Mesma expressão com `c_col[i,k]=distance[i,k]`, `c_hub[k,m]=α·distance[k,m]`, `c_ent[m,j]=distance[m,j]`.
 Unidade: **km·pacote**. Não há custo unitário c, custo interno nem `params["c_hub"]`; só α aparece (no termo inter-hub). Há `#/ 1000` comentado (código morto, linhas 28-40). Chamado em `utils/run_model.py:74-82` sem passar as matrizes AC.
 
-## Extração da solução
+## Extração da solução (`multiple_allocation.py:9-43` e `:206-210`)
 `x` é criada com `lb=0.0, ub=1.0` (`vtype=GRB.CONTINUOUS`). Depois da otimização com `SolCount > 0` (ótimo ou viável), `_extrair_solucao(valores_x, flow)` monta a saída. Função pura, testável sem Gurobi (`tests/test_extracao_x.py`).
 | Saída | Regra |
 |---|---|
@@ -45,13 +45,13 @@ Unidade: **km·pacote**. Não há custo unitário c, custo interno nem `params["
 ## Parâmetros do Gurobi e logs
 | Item | Valor | Linha |
 |---|---|---|
-| `time_limit` | 300 s (padrão); descontado do tempo gasto na construção (`remaining_time`) | 19, 55-63, 147 |
+| `time_limit` | 300 s (padrão); descontado do tempo gasto na construção (`remaining_time`) | 56, 92-100, 185 |
 | `MIPGap` | só lido (`getattr(model,"MIPGap")`); nenhum alvo configurado | `utils/run_model.py:132` |
-| Log do Gurobi | `Logs/gurobi.log` | 75 |
+| Log do Gurobi | `Logs/gurobi.log` | 112 |
 | Log de execução | `Logs/gurobi_execucoes.log` via `write_execution_log` | `utilidades.py:124` |
 | Saída gráfica | `outputs/sp_solution_{modelo}.png` | `utils/run_model.py:86` |
 
 `ok` em `run_model` exige `model.Status == GRB.OPTIMAL`, `SolCount > 0` e hubs não vazios (`:125-127`).
 
 ## Retornos de falha
-Todos os caminhos de `solve_multiple_allocation_p_hub` devolvem 4 valores `(modelo, hubs, rotas, x_values)`: sucesso (`:205`), timeout (`:213`) e as falhas de inicialização (`:72`), de otimização (`:161`) e sem solução (`:166`), que devolvem `(None|mdl, [], {}, {})`. Antes da correção (grupo A) esses três devolviam 3 valores e `run_model` quebrava com "not enough values to unpack". `run_model` marca `ok = False` quando não há solução ótima.
+Todos os caminhos de `solve_multiple_allocation_p_hub` devolvem 4 valores `(modelo, hubs, rotas, x_values)`: sucesso (`:228`), timeout (`:236`) e as falhas de inicialização (`:109`), de otimização (`:199`) e sem solução (`:204`), que devolvem `(None|mdl, [], {}, {})`. Antes da correção (grupo A) esses três devolviam 3 valores e `run_model` quebrava com "not enough values to unpack". `run_model` marca `ok = False` quando não há solução ótima.

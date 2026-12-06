@@ -2,7 +2,7 @@
 
 Referência: commit 2a9aa07
 
-Última atualização: 2026-12-06 (commit base `2a9aa07`)
+Última atualização: 2026-12-06 (passo 2: correções A, B e C)
 
 ## Objetivo
 Projeto de Iniciação Científica sobre o MAHLP (Multiple Allocation Hub Location Problem, p hubs) no estado de SP.
@@ -17,17 +17,17 @@ As duas soluções são avaliadas com a **mesma função de custo AC** e compara
 | `multiple_allocation_normal.py::solve_multiple_allocation_normal` | MT: monta custos por distância e chama o solver acima |
 | `utils/run_model.py::run_model` | Carrega, resolve, desenha mapa e devolve o dicionário de resultado |
 | `utils/indicadores_de_comparacao.py` | Indicadores I1–I7; `executar_comparacao` |
-| `utils/tabela_alpha.py` | Tabela de indicadores por α (**quebrada**, ver pendências) |
+| `utils/tabela_alpha.py` | Tabela de indicadores por α (roda; grade de α e colunas ainda a ajustar) |
 | `app_streamlit.py` | Interface (um modelo por vez; aba "Indicadores de comparação") |
-| `tests/` | 15 testes pytest (ver `05_testes.md`) |
+| `tests/` | 24 testes pytest (ver `05_testes.md`) |
 
 ## Funções objetivo (ambas minimizam)
 ```
-MAC: Σ flow[i,j] · x[i,j,k,m] · ( c_col[i,k] + c_hub[k,m] + c_ent[m,j] )   (multiple_allocation.py:135-143)
+MAC: Σ flow[i,j] · x[i,j,k,m] · ( c_col[i,k] + c_hub[k,m] + c_ent[m,j] )   (multiple_allocation.py:173-181)
 MT : mesma expressão, com c_col[i,k]=distance[i,k], c_hub[k,m]=α·distance[k,m], c_ent[m,j]=distance[m,j]
      (multiple_allocation_normal.py:27-41) → unidade km·pacote, sem custo unitário c nem custo interno
 ```
-`x` é CONTINUOUS (relaxada), sem `ub` explícito. `z` é BINARY. Restrições: Σz = p; Σ_km x = 1 por par; Σ_m x[i,j,k,m] ≤ z[k]; Σ_m x[i,j,m,k] ≤ z[k].
+`x` é CONTINUOUS (relaxada) em [0, 1] (`multiple_allocation.py:135`). `z` é BINARY. Restrições: Σz = p; Σ_km x = 1 por par; Σ_m x[i,j,k,m] ≤ z[k]; Σ_m x[i,j,m,k] ≤ z[k].
 
 ## Parâmetros atuais
 | Item | Valor | Onde |
@@ -51,14 +51,15 @@ I5 perfil de custos (coleta, entrega, inter-hub, total, por pacote; regra AC) ·
 I8 % do fluxo por rotas de 1 × 2 hubs · I9 arcos inter-hub usados, arco principal e volume · I10 distância inter-hub (**não implementado; definição a confirmar, provável: média da distância inter-hub ponderada pelo fluxo**). I8–I10 existem **só no app** (I8, I9) ou não existem (I10), fora da comparação e do CSV.
 
 ## Testes
-15 testes (9 sem Gurobi + 6 com `@pytest.mark.gurobi`). `pytest -m "not gurobi" -v` ou `pytest -v`. Último resultado (2026-12-06): **15 passed** (9 sem Gurobi). Valores congelados (α=0,5, p=5, 11 nós; parâmetros de 06/12/2026): Teste 1 total 257.404,969173; Teste 2 inter-hub 249,9526124 (α=0,75) e 166,6350750 (α=0,5); Teste 3 `C_AC_SAC` 239.987,5485, `C_AC_ST` 244.386,0082, B_AC 1,7998 %. Regenerar se os parâmetros AC mudarem.
+24 testes (16 sem Gurobi + 8 com `@pytest.mark.gurobi`). `pytest -m "not gurobi" -v` ou `pytest -v`. Último resultado (2026-12-06): **24 passed** (16 sem Gurobi). Valores congelados (α=0,5, p=5, 11 nós; parâmetros de 06/12/2026): Teste 1 total 257.404,969173; Teste 2 inter-hub 249,9526124 (α=0,75) e 166,6350750 (α=0,5); Teste 3 `C_AC_SAC` 239.987,5485, `C_AC_ST` 244.386,0082, B_AC 1,7998 %. Regenerar se os parâmetros AC mudarem.
 
 ## 5 pendências principais (detalhe em `07_pendencias.md`)
-1. `x_values` guarda só `x > 0.5` (`multiple_allocation.py:173`): com x relaxado, empates fracionários perdem fluxo em I3/I4/I5.
-2. `utils/tabela_alpha.py` aponta para instância inexistente e usa grade de α errada.
-3. Q não é parametrizável; A_i, N_i, demanda municipal e o gerador AC não estão no repositório (submódulo `sp_spatial_gravity_model` vazio).
-4. Não há grade p × α × Q, VRP/CVRP nem seleção de casos "redes parecidas/diferentes".
-5. Retornos de erro com 3 valores (`multiple_allocation.py:72,161,166`) quebram o desempacotamento de 4 valores em `run_model`.
+1. `utils/tabela_alpha.py` (já roda) ainda usa `ALPHAS` antigos e o CSV não tem as colunas `C_AC_ST`/`C_AC_SAC`/`B_AC` nem I8–I10.
+2. Q não é parametrizável e **nenhum parâmetro AC escalar é usado nas contas** (só `c_hub`); A_i, N_i, demanda municipal e o gerador AC não estão no repositório (submódulo `sp_spatial_gravity_model` vazio).
+3. Não há grade p × α × Q, seleção de casos "redes parecidas/diferentes" nem reaproveitamento da solução do MT.
+4. VRP/CVRP inexistente.
+5. I8–I10 fora da comparação (I10 sem definição); I7 sem `NodeCount`.
+Resolvidas no passo 2 (2026-12-06): retornos de erro com 4 valores; x em [0,1] com extração completa (`x > 1e-9`) e validação Σx = 1; `tabela_alpha.py` roda.
 
 ## Regra de manutenção
 A cada mudança no código: (1) adicionar uma entrada no `CHANGELOG.md`; (2) atualizar o arquivo de `docs/` afetado; (3) atualizar a data e o status dos testes no `CONTEXTO.md`; (4) remover de `07_pendencias.md` o que foi resolvido. Os números de linha citados referem-se ao commit indicado no topo de cada arquivo.
