@@ -40,7 +40,10 @@ MT : mesma expressão, com c_col[i,k]=distance[i,k], c_hub[k,m]=α·distance[k,m
 | Q_col = Q_ent | 20100 (escalar global; **lido mas nunca usado: Q não influencia nenhuma conta**; só `c_hub` entra, `utilidades.py:96-100`) | arquivo de instância |
 | Q_hub / ckm_hub | 50000 / 7,01 | arquivo de instância |
 | gamma, T | 0,01 / 100000 | arquivo de instância |
-| `params["c_col"]`, `params["c_ent"]` (escalares, não usados; as matrizes `c_col`/`c_ent` são usadas), `beta_*` | 1,8 / 5,15 | arquivo de instância |
+| `params["c_col"]` (escalar, não usado; a matriz `c_col` é usada) | 1,8 | arquivo de instância |
+| `params["c_ent"]` (escalar, não usado; a matriz `c_ent` é usada) | 1,8 | arquivo de instância |
+| `beta_col` (lido, não usado) | 5,15 | arquivo de instância |
+| `beta_ent` (lido, não usado) | 5,15 | arquivo de instância |
 
 ## Indicadores (comparação MT × MAC)
 I1 hubs em comum · I2 Jaccard dos hubs · I3 % de demanda realocada e pares alterados · I4 distância média de coleta/entrega (haversine) ·

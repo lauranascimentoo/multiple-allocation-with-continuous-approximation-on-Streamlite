@@ -18,10 +18,14 @@ Ambos: soma de `flow` ≈ 100000 (= `T`). O app lista qualquer arquivo parseáve
 |---|---|---|---|---|
 | `gamma` | 0,01 | — | Parâmetro do modelo gravitacional de demanda (inferido do nome) | só lido/exigido (`utilidades.py:71`) |
 | `T` | 100000 | pacotes | Demanda total (soma de `flow`) | só lido |
-| `rho_col`, `rho_ent` | 0 | — | Não verificável (gerador ausente) | só lido |
-| `Q_col`, `Q_ent` | 20100 | pacotes | Capacidade de coleta/entrega usada na AC | só lido (nenhuma fórmula usa Q) |
-| `beta_col`, `beta_ent` | 5,15 | — | Não verificável | só lido |
-| `params["c_col"]`, `params["c_ent"]` (**escalares**; não são as matrizes `c_col[(i,k)]`/`c_ent[(m,j)]`) | 1,8 | custo/km (inferido) | Custo unitário da AC | só lido |
+| `rho_col` | 0 | — | Não verificável (gerador ausente) | só lido |
+| `rho_ent` | 0 | — | Não verificável (gerador ausente) | só lido |
+| `Q_col` | 20100 | pacotes | Capacidade de coleta usada na AC | só lido (nenhuma fórmula usa Q) |
+| `Q_ent` | 20100 | pacotes | Capacidade de entrega usada na AC | só lido (nenhuma fórmula usa Q) |
+| `beta_col` | 5,15 | — | Não verificável | só lido |
+| `beta_ent` | 5,15 | — | Não verificável | só lido |
+| `params["c_col"]` (**escalar**; não é a matriz `c_col[(i,k)]`) | 1,8 | custo/km (inferido) | Custo unitário da AC | só lido |
+| `params["c_ent"]` (**escalar**; não é a matriz `c_ent[(m,j)]`) | 1,8 | custo/km (inferido) | Custo unitário da AC | só lido |
 | `Q_hub` | 50000 | pacotes | Capacidade do caminhão inter-hub | só lido |
 | `ckm_hub` | 7,01 | R$/km | Custo do caminhão por km | só lido |
 | `c_hub` | 0,0001402 | R$/pacote·km | = 7,01/50000 | **usado**: `utilidades.py:96-100` |
