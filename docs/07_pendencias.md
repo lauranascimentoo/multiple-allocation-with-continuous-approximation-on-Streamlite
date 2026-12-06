@@ -6,8 +6,6 @@ Auditoria de 2026-12-06 (commit-base `2a9aa07`). **Passo do plano:** P1 = corrig
 
 | # | Pendência | Arquivo:linha | Impacto | Passo |
 |---|---|---|---|---|
-| 1 | Filtro `x > 0.5` com x relaxado (`x_values`, `selected_routes`) | `multiple_allocation.py:173`, `:181` | x fracionário (empate) é descartado: I3/I4/I5/I8/I9 subestimam fluxo, sem aviso. Hoje os 110 pares somam 1 | P1 |
-| 2 | x sem `lb=0.0, ub=1.0` | `multiple_allocation.py:97` | equivalente por Σx=1, mas diverge do pedido de 28/10 | P1 |
 | 4 | `tabela_alpha.py` com instância inexistente e alphas antigos | `utils/tabela_alpha.py:10-11` | script não roda; grade fora de {0,2; 0,5; 0,8}; sem colunas `C_AC_ST/C_AC_SAC/B_AC`; sem I8–I10 | P1 |
 | 5 | Submódulo `sp_spatial_gravity_model` vazio (gitlink sem `.gitmodules`) | raiz | `w_ij`, `c_col`, `c_ent`, A_i, N_i, demanda municipal não reproduzíveis | P2 |
 | 6 | **Parâmetros lidos mas nunca usados**: `gamma`, `T`, `rho_*`, `beta_*`, `Q_col`, `Q_ent`, `Q_hub`, `ckm_hub` e os **escalares** `params["c_col"]`, `params["c_ent"]`. As **matrizes** `c_col[(i,k)]` e `c_ent[(m,j)]` são usadas (objetivo do MAC, I5) | `utilidades.py:70-76`, `:68` | Q não influencia nenhuma conta; só `c_hub` entra (`:96-100`). Qualquer alteração desses valores no arquivo não muda resultado | P2 |

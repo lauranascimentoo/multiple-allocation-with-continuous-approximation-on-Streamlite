@@ -4,6 +4,12 @@ Referência: commit 2a9aa07
 
 Entradas mais recentes primeiro. Datas = data do commit (`git log`). "Testes": até 2026-12-05 não havia testes automatizados.
 
+## 2026-12-06 — Grupo B: relaxação de x
+**O que mudou:** `x` com `lb=0.0, ub=1.0`; `x_values` guarda `x > 1e-9` (antes `> 0.5`); nova função `_extrair_solucao` valida Σx = 1 por par (`ValueError`) e escolhe `selected_routes` pela rota de maior x (empate: primeira em ordem de chave); novo `tests/test_extracao_x.py` (6 testes).
+**Por quê:** pendências 1 e 2 da auditoria: com x relaxado, um par com x fracionário sumia de `x_values` e I3/I4/I5 subestimavam o custo sem aviso. Pedido da orientadora de 28/10 (`lb`/`ub`).
+**Arquivos:** `multiple_allocation.py`, `tests/test_extracao_x.py`, `docs/`.
+**Testes:** `pytest -m "not gurobi"`: 16 passed, 8 deselected; `pytest -v`: 24 passed (inclui o Teste 3 com os valores de referência inalterados).
+
 ## 2026-12-06 — Grupo A: retornos de erro com 4 valores
 **O que mudou:** `multiple_allocation.py:72,161,166` passam a devolver `(modelo, [], {}, {})`, igual ao retorno normal; novo `tests/test_retornos_erro.py` (3 testes).
 **Por quê:** pendência 3 da auditoria: com 3 valores, `run_model` quebrava no desempacotamento e mascarava a falha real. Base: `6fd6236`.

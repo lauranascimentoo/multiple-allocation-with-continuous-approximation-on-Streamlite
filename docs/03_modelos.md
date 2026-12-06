@@ -11,9 +11,9 @@ Implementação única: `multiple_allocation.py::_solve_multiple_allocation_p_hu
 | Var | Tipo no código | lb/ub | Linha |
 |---|---|---|---|
 | `z[k]` | `GRB.BINARY` | 0/1 | 79 |
-| `x[i,j,k,m]` | `GRB.CONTINUOUS` (relaxada) | **não informados** → padrão Gurobi lb=0, ub=∞ | 97 |
+| `x[i,j,k,m]` | `GRB.CONTINUOUS` (relaxada) | `lb=0.0`, `ub=1.0` | 97 |
 
-`ub=1` é implícito por Σx=1. O pedido era `lb=0.0, ub=1.0` explícitos. `x` é criada em lotes de 25 pares (`:86-97`).
+`x` é criada em lotes de 25 pares (`:86-97`).
 
 ## Restrições
 | Restrição | Expressão | Linha |
@@ -33,14 +33,14 @@ Matrizes de `load_sp_instance` (`utils/run_model.py:55-68`). Unidade: custo AC (
 Mesma expressão com `c_col[i,k]=distance[i,k]`, `c_hub[k,m]=α·distance[k,m]`, `c_ent[m,j]=distance[m,j]`.
 Unidade: **km·pacote**. Não há custo unitário c, custo interno nem `params["c_hub"]`; só α aparece (no termo inter-hub). Há `#/ 1000` comentado (código morto, linhas 28-40). Chamado em `utils/run_model.py:74-82` sem passar as matrizes AC.
 
-## Extração da solução (`multiple_allocation.py:168-187`)
-| Saída | Regra | Linha |
-|---|---|---|
-| `selected_hubs` | `z[k].X > 0.5` | 168 |
-| `x_values` | só entradas com `x.X > 0.5` | 172-174 |
-| `selected_routes[(i,j)]` | primeira rota (k,m) com `x.X > 0.5` | 176-187 |
-
-Como `x` é relaxada, uma solução com x fracionário (empate) perde o par em `x_values`. Hoje, no teste de 11 nós, todos os 110 pares somam 1.
+## Extração da solução
+`x` é criada com `lb=0.0, ub=1.0` (`vtype=GRB.CONTINUOUS`). Depois da otimização com `SolCount > 0` (ótimo ou viável), `_extrair_solucao(valores_x, flow)` monta a saída. Função pura, testável sem Gurobi (`tests/test_extracao_x.py`).
+| Saída | Regra |
+|---|---|
+| `selected_hubs` | `z[k].X > 0.5` |
+| `x_values` | todas as entradas com `x > X_MINIMO` (1e-9). Pode haver várias rotas fracionárias por par |
+| validação | para cada par de `flow`, Σx = 1 (tolerância `TOL_SOMA_X` = 1e-6); senão `ValueError` com o par e a soma. `run_model` captura e devolve `ok = False` com `error` |
+| `selected_routes[(i,j)]` | rota (k,m) de maior x; no empate, a primeira em ordem de chave. **Só para desenho e resumo**; custos e indicadores usam `x_values` completo |
 
 ## Parâmetros do Gurobi e logs
 | Item | Valor | Linha |

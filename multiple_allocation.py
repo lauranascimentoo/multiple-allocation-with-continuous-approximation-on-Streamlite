@@ -6,6 +6,43 @@ from gurobipy import GRB
 
 from utilidades import ExecutionTimeLimitReached, write_execution_log
 
+X_MINIMO = 1e-9    # abaixo disso o valor de x e tratado como zero
+TOL_SOMA_X = 1e-6  # tolerancia para a soma de x por par ser 1
+
+
+def _extrair_solucao(valores_x, flow):
+    """Monta x_values e selected_routes a partir dos valores de x (sem Gurobi).
+
+    valores_x: {(i, j, k, m): valor} com todas as variaveis x.
+    x_values: todas as entradas com valor > X_MINIMO. Como x e relaxada, um par
+    pode ter varias rotas fracionarias; custos e indicadores usam x_values completo.
+    selected_routes: para cada par, a rota (k, m) de maior x; no empate, a primeira
+    em ordem de chave. Serve so para desenho e resumo.
+    Lanca ValueError se a soma de x de algum par de flow nao for 1.
+    """
+    x_values = {}
+    soma = {}
+    for chave, valor in valores_x.items():
+        if valor > X_MINIMO:
+            x_values[chave] = valor
+            par = (chave[0], chave[1])
+            soma[par] = soma.get(par, 0.0) + valor
+
+    for par in flow:
+        total = soma.get(par, 0.0)
+        if abs(total - 1.0) > TOL_SOMA_X:
+            raise ValueError(f"A soma de x do par {par} e {total}, e deveria ser 1.")
+
+    melhor = {}
+    for chave in sorted(x_values):
+        i, j, k, m = chave
+        valor = x_values[chave]
+        if (i, j) not in melhor or valor > melhor[(i, j)][1] + X_MINIMO:
+            melhor[(i, j)] = ((k, m), valor)
+    selected_routes = {par: melhor[par][0] for par in flow}
+    return x_values, selected_routes
+
+
 def _solve_multiple_allocation_p_hub(
     distance,
     nodes,
@@ -94,7 +131,8 @@ def _solve_multiple_allocation_p_hub(
             for k in nodes
             for m in nodes
         ]
-        x.update(mdl.addVars(batch_keys, vtype=GRB.CONTINUOUS, name="x")) # vtype=GRB.CONTINUOUS
+        # x relaxada: continua em [0, 1] (a restricao de atribuicao ja impoe soma 1).
+        x.update(mdl.addVars(batch_keys, vtype=GRB.CONTINUOUS, lb=0.0, ub=1.0, name="x"))
 
     # Restricao 1: abrir exatamente p hubs.
     remaining_time("criacao_restricoes")
@@ -166,25 +204,10 @@ def _solve_multiple_allocation_p_hub(
         return mdl, [], {}, {}
 
     selected_hubs = [k for k in nodes if z[k].X > 0.5]
-    selected_routes = {}
-    x_values = {}
-
-    for (i, j, k, m), variable in x.items():
-        if variable.X > 0.5:
-            x_values[(i, j, k, m)] = variable.X
-            
-    for (i, j) in flow:
-        found_route = False
-
-        for k in nodes:
-            for m in nodes:
-                if x[i, j, k, m].X > 0.5:
-                    selected_routes[(i, j)] = (k, m)
-                    found_route = True
-                    break
-
-            if found_route:
-                break
+    # Aqui SolCount > 0 (otimo ou viavel). _extrair_solucao valida a soma de x por par.
+    x_values, selected_routes = _extrair_solucao(
+        {chave: variavel.X for chave, variavel in x.items()}, flow
+    )
 
     print("\nSolucao encontrada.")
     print("Status:", mdl.Status)

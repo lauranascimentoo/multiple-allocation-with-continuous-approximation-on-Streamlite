@@ -73,5 +73,16 @@ Verifica que os caminhos de erro devolvem 4 valores e que `run_model` não quebr
 | `test_erro_na_otimizacao_devolve_4_valores` | modelo real do Gurobi (3 nós) com `optimize()` substituído por `GurobiError` | `len(resultado) == 4` e `resultado[1:] == ([], {}, {})` | linha 161 | sim (cria o modelo) |
 | `test_sem_solucao_devolve_4_valores` | idem com `optimize()` vazio (`SolCount = 0`) | idem | linha 166 | sim (cria o modelo) |
 
+## `tests/test_extracao_x.py` — extração de x (grupo B, sem Gurobi)
+Testa `multiple_allocation._extrair_solucao(valores_x, flow)`, função pura. Importa `gurobipy` (não precisa de licença).
+| Função | Monta | Verifica | Bug que pega |
+|---|---|---|---|
+| `test_x_fracionario_fica_em_x_values_e_custo_e_media_ponderada` | par (1,2) com x=0,5 em (1,1) e 0,5 em (1,2); `data_11`, α=0,5 | as duas rotas ficam em `x_values`; `custo_total` = `w·(0,5·rota_a + 0,5·rota_b)` (`rel 1e-9, abs 1e-6`) | filtro `x > 0.5` descartando o par (custo 0) |
+| `test_selected_routes_escolhe_maior_x` | x=0,3 em (3,3) e 0,7 em (2,2) | `selected_routes[(1,2)] == (2,2)` | rota escolhida pela ordem, não pelo maior x |
+| `test_selected_routes_empate_escolhe_primeira_em_ordem_de_chave` | x=0,5 em (3,1) e 0,5 em (2,3) | escolhe (2,3) | desempate arbitrário |
+| `test_soma_diferente_de_um_levanta_value_error` | soma 0,5 no par (1,2) | `ValueError` com o par na mensagem | fluxo perdido sem aviso |
+| `test_par_sem_nenhuma_rota_levanta_value_error` | par (1,2) sem nenhuma rota | `ValueError` | par ausente aceito |
+| `test_valores_minusculos_sao_descartados` | x=1 e x=1e-12 no mesmo par | 1e-12 fora de `x_values`; rota (1,1) | ruído numérico em `x_values` |
+
 ## Não coberto
 `utils/tabela_alpha.py`, o app Streamlit, I4/I7 isolados, a instância de 53 nós, `test.py` (script manual com instâncias CAB; não é pytest), regressão da transposição de `c_ent` além do valor fixo do Teste 1.
