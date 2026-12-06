@@ -1,6 +1,6 @@
 # 05 — Testes
 
-Referência: commit 2a9aa07
+Referência: commit 71bcb2e
 
 Objetivo: **congelar o comportamento correto** dos cálculos de custo antes de corrigir bugs. Nenhum teste altera código-fonte.
 

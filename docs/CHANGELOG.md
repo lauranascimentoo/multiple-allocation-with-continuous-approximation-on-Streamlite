@@ -1,8 +1,13 @@
 # CHANGELOG
 
-Referência: commit 2a9aa07
+Referência: commit 71bcb2e
 
 Entradas mais recentes primeiro. Datas = data do commit (`git log`). "Testes": até 2026-12-05 não havia testes automatizados.
+
+## 2026-12-06 — Referência dos docs atualizada para `71bcb2e`
+**O que mudou:** a linha `Referência: commit …` dos `docs/` passa a apontar para `71bcb2e` (código dos grupos A–C). Números de linha de `multiple_allocation.py` e `tabela_alpha.py` conferidos nesse commit; os demais arquivos-fonte não mudaram desde `2a9aa07`.
+**Por quê:** o hash do commit só existe depois de commitar, então a referência entra num commit de documentação à parte.
+**Arquivos:** `docs/*.md`. **Testes:** 24 passed (sem mudança de código).
 
 ## 2026-12-06 — Grupo C: `tabela_alpha.py` roda
 **O que mudou:** `INSTANCE` aponta para `sp11_intermediarias_instancia_completa.txt`; gap `None` vira NaN em vez de quebrar com `100 * None` (`_gap_percentual`); CSVs antigos de 20/10 movidos de `outputs/` para `outputs/antigos/` (não apagados). `ALPHAS`, nomes de colunas e formato do CSV **não** foram alterados.

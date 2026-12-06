@@ -1,6 +1,6 @@
 # 07 — Pendências conhecidas
 
-Referência: commit 2a9aa07
+Referência: commit 71bcb2e
 
 Auditoria de 2026-12-06 (commit-base `2a9aa07`). **Passo do plano:** P1 = corrigir bugs que afetam resultados; P2 = completar o que a reunião exige; P3 = limpeza e manutenção.
 

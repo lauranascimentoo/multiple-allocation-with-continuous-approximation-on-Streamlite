@@ -1,6 +1,6 @@
 # 04 — Indicadores
 
-Referência: commit 2a9aa07
+Referência: commit 71bcb2e
 
 Todos em `utils/indicadores_de_comparacao.py`, agregados por `comparar_solucoes` (`:148`) e chamados por `executar_comparacao` (`:189`), que valida `ok`, `params`, α e a igualdade de `flow`, `c_col`, `c_ent`, `c_hub_matrix` entre as duas soluções.
 

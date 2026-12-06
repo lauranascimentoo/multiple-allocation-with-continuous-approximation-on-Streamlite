@@ -1,6 +1,6 @@
 # 02 — Dados e parâmetros
 
-Referência: commit 2a9aa07
+Referência: commit 71bcb2e
 
 ## Instâncias (`data/SPdata/`)
 | Arquivo | Nós | Pares em `flow` | Representa |

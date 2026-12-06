@@ -1,6 +1,6 @@
 # CONTEXTO — MAHLP MT × MAC (cole este arquivo no assistente de IA)
 
-Referência: commit 2a9aa07
+Referência: commit 71bcb2e
 
 Última atualização: 2026-12-06 (passo 2: correções A, B e C)
 

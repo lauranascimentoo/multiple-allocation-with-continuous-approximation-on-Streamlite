@@ -1,6 +1,6 @@
 # 06 — Experimentos
 
-Referência: commit 2a9aa07
+Referência: commit 71bcb2e
 
 ## Scripts de execução
 | Script | Roda | Parâmetros | Salva | Estado |
