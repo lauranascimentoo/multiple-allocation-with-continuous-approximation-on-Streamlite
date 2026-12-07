@@ -13,14 +13,15 @@ from datetime import date
 
 import multiple_allocation_normal
 from configs.paths import OUTPUTS_DIR
+from configs.parametros import GRADE_ALPHA, INSTANCIA_PADRAO, P_PADRAO, TIME_LIMIT_PADRAO
 from utils import run_model as run_model_module
 from utils.indicadores_de_comparacao import executar_comparacao
 
-ALPHAS = [0, 0.1, 0.2, 0.3, 0.5, 0.75, 0.8, 1]
-INSTANCE = {"relative_path": "data/SPdata/sp11_intermediarias_instancia_completa.txt"}
+ALPHAS = list(GRADE_ALPHA)
+INSTANCE = {"relative_path": INSTANCIA_PADRAO}
 N_LIMIT = 11
-P = 5
-TIME_LIMIT = 300
+P = P_PADRAO
+TIME_LIMIT = TIME_LIMIT_PADRAO
 
 
 def _status(solucao):

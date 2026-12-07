@@ -2,6 +2,7 @@
 
 from pathlib import Path
 from configs.paths import ROOT_DIR, DATA_DIR
+from configs.parametros import ALPHA_PADRAO, INSTANCIA_PADRAO, P_PADRAO, TIME_LIMIT_PADRAO
 import streamlit as st
 from utils.run_model import run_model
 from utilidades import load_sp_instance
@@ -9,13 +10,13 @@ from utils.indicadores_de_comparacao import agregar_arcos, agregar_uso_hubs, exe
 
 
 def read_instance_metadata(path):
-    data = load_sp_instance(path, alpha=0.75)
+    data = load_sp_instance(path, alpha=ALPHA_PADRAO)
     return {
         "name": path.name,
         "path": path,
         "relative_path": path.relative_to(ROOT_DIR).as_posix(),
         "nodes": data["original_n"],
-        "hubs": 5,
+        "hubs": P_PADRAO,
         "params": data["params"],
     }
 
@@ -87,7 +88,7 @@ def estimate_size(model_name, nodes):
     }
 
 
-def load_selected_instance(instance, n_limit, override_p, alpha=0.75):
+def load_selected_instance(instance, n_limit, override_p, alpha=ALPHA_PADRAO):
     return load_sp_instance(
         file_path=instance["relative_path"],
         n_limit=n_limit,
@@ -96,7 +97,7 @@ def load_selected_instance(instance, n_limit, override_p, alpha=0.75):
     )
 
 
-def instance_insights(instance, n_limit, override_p, alpha=0.75):
+def instance_insights(instance, n_limit, override_p, alpha=ALPHA_PADRAO):
     data = load_selected_instance(instance, n_limit, override_p, alpha)
     nodes = data["nodes"]
     coords = data["coords"]
@@ -351,7 +352,7 @@ def main():
         return
 
     default_index = next(
-        (index for index, instance in enumerate(instances) if instance["name"] == "50.3"),
+        (index for index, instance in enumerate(instances) if instance["relative_path"] == INSTANCIA_PADRAO),
         0,
     )
 
@@ -404,7 +405,7 @@ def main():
             "Fator Alpha (Desconto de Hub/Transporte)",
             min_value=0.0,
             max_value=1.0,
-            value=0.75,
+            value=ALPHA_PADRAO,
             step=0.05,
             help="Parâmetro alpha utilizado por ambos os modelos (Tradicional e CA)."
 )
@@ -413,7 +414,7 @@ def main():
             "Tempo limite (segundos)",
             min_value=1,
             max_value=86400,
-            value=300,
+            value=TIME_LIMIT_PADRAO,
             step=30,
         )
 

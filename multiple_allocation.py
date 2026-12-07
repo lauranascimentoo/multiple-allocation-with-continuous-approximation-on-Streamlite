@@ -4,6 +4,7 @@ import time
 import gurobipy as gp
 from gurobipy import GRB
 
+from configs.parametros import MIP_GAP_PADRAO, TIME_LIMIT_PADRAO
 from utilidades import ExecutionTimeLimitReached, write_execution_log
 
 X_MINIMO = 1e-9    # abaixo disso o valor de x e tratado como zero
@@ -53,7 +54,7 @@ def _solve_multiple_allocation_p_hub(
     c_hub,
     p,
     instance_path,
-    time_limit=300,
+    time_limit=TIME_LIMIT_PADRAO,
     execution_log_path="Logs/gurobi_execucoes.log",
 ):
     start_time = time.perf_counter()
@@ -183,6 +184,8 @@ def _solve_multiple_allocation_p_hub(
 
     mdl.setObjective(objective, GRB.MINIMIZE)
     mdl.Params.TimeLimit = remaining_time("inicio_otimizacao")
+    if MIP_GAP_PADRAO is not None:
+        mdl.Params.MIPGap = MIP_GAP_PADRAO
     mdl.update()
 
     print("\nResumo do modelo:")

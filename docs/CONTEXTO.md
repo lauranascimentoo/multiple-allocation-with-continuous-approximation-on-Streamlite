@@ -1,8 +1,8 @@
 # CONTEXTO — MAHLP MT × MAC (cole este arquivo no assistente de IA)
 
-Referência: commit b335f6b + alterações do passo 3 (ainda não commitadas)
+Referência: commit 9bccdac + alterações do passo 4 (ainda não commitadas)
 
-Última atualização: 2026-12-06 (conferência final dos passos 1–3)
+Última atualização: 2026-12-07 (passo 4: configuração centralizada)
 
 ## Objetivo
 Projeto de Iniciação Científica sobre o MAHLP (Multiple Allocation Hub Location Problem, p hubs) no estado de SP.
@@ -23,21 +23,22 @@ As duas soluções são avaliadas com a **mesma função de custo AC** e compara
 
 ## Funções objetivo (ambas minimizam)
 ```
-MAC: Σ flow[i,j] · x[i,j,k,m] · ( c_col[i,k] + c_hub[k,m] + c_ent[m,j] )   (multiple_allocation.py:173-181)
+MAC: Σ flow[i,j] · x[i,j,k,m] · ( c_col[i,k] + c_hub[k,m] + c_ent[m,j] )   (multiple_allocation.py:174-182)
 MT : mesma expressão, com c_col[i,k]=distance[i,k], c_hub[k,m]=α·distance[k,m], c_ent[m,j]=distance[m,j]
-     (multiple_allocation_normal.py:27-41) → unidade km·pacote, sem custo unitário c nem custo interno
+     (multiple_allocation_normal.py:28-42) → unidade km·pacote, sem custo unitário c nem custo interno
 ```
-`x` é CONTINUOUS (relaxada) em [0, 1] (`multiple_allocation.py:135`). `z` é BINARY. Restrições: Σz = p; Σ_km x = 1 por par; Σ_m x[i,j,k,m] ≤ z[k]; Σ_m x[i,j,m,k] ≤ z[k].
+`x` é CONTINUOUS (relaxada) em [0, 1] (`multiple_allocation.py:136`). `z` é BINARY. Restrições: Σz = p; Σ_km x = 1 por par; Σ_m x[i,j,k,m] ≤ z[k]; Σ_m x[i,j,m,k] ≤ z[k].
 
 ## Parâmetros atuais
+Valores padrão (p, α, `time_limit`, instâncias, Q_BASE, grade) ficam em **`configs/parametros.py`**; caminhos de pastas em `configs/paths.py`. `time_limit` = `TIME_LIMIT_PADRAO` = 300 s; `MIP_GAP_PADRAO = None` (padrão do Gurobi).
 | Item | Valor | Onde |
 |---|---|---|
-| Instância principal | `data/SPdata/sp11_intermediarias_instancia_completa.txt` (11 nós, 110 pares) | — |
-| Instância grande | `sp53_imediatas_instancia_completa.txt` (53 nós, 2756 pares; sem execução registrada) | — |
-| p | 5 (padrão fixo em `utilidades.py:102`) | — |
-| α | 0,75 (padrão); testes usam 0,5 | `utilidades.py:25` |
+| Instância principal | `INSTANCIA_PADRAO` = `data/SPdata/sp11_intermediarias_instancia_completa.txt` (11 nós, 110 pares) | `configs/parametros.py` |
+| Instância grande | `INSTANCIA_53` = `sp53_imediatas_instancia_completa.txt` (53 nós, 2756 pares; sem execução registrada) | `configs/parametros.py` |
+| p | `P_PADRAO` = 5 | `configs/parametros.py` |
+| α | `ALPHA_PADRAO` = 0,75 (testes usam 0,5 e 0,75, fixos nos testes) | `configs/parametros.py` |
 | `c_hub` escalar | 0,0001402 (= ckm_hub/Q_hub = 7,01/50000) | arquivo de instância |
-| Q_col = Q_ent | 20100 (escalar global; **lido mas nunca usado: Q não influencia nenhuma conta**; só `c_hub` entra, `utilidades.py:96-100`) | arquivo de instância |
+| Q_col = Q_ent | 20100 (escalar global; **lido mas nunca usado: Q não influencia nenhuma conta**; só `c_hub` entra, `utilidades.py:98-102`) | arquivo de instância |
 | Q_hub / ckm_hub | 50000 / 7,01 | arquivo de instância |
 | gamma, T | 0,01 / 100000 | arquivo de instância |
 | `params["c_col"]` (escalar, não usado; a matriz `c_col` é usada) | 1,8 | arquivo de instância |
@@ -54,12 +55,12 @@ I8 % do volume por rotas de dois hubs / um hub e volume com dois hubs · I9 arco
 36 testes (25 sem Gurobi + 11 com `@pytest.mark.gurobi`). `pytest -m "not gurobi" -v` ou `pytest -v`. Último resultado (2026-12-06): **36 passed** (25 sem Gurobi). Valores congelados (α=0,5, p=5, 11 nós; parâmetros de 06/12/2026): Teste 1 total 257.404,969173; Teste 2 inter-hub 249,9526124 (α=0,75) e 166,6350750 (α=0,5); Teste 3 `C_AC_SAC` 239.987,5485, `C_AC_ST` 244.386,0082, B_AC 1,7998 %. Regenerar se os parâmetros AC mudarem.
 
 ## 5 pendências principais (detalhe em `07_pendencias.md`)
-1. Duas versões da instância/leitura de `c_ent` já usadas (antiga Q=650, atual Q=20100); qual segue as instruções de 10/11 não é verificável. Q é escalar fixo e o gerador AC está fora do repositório (submódulo vazio); nenhum parâmetro AC escalar é usado nas contas.
+1. Duas versões da instância/leitura de `c_ent` já usadas (antiga Q=650, atual Q=20100); qual segue as instruções de 10/11 não é verificável. Q é escalar fixo (`Q_BASE = None`); o gerador AC (`sp_spatial_gravity_model`) entrou no repositório em `9bccdac` e ainda não foi analisado; nenhum parâmetro AC escalar é usado nas contas.
 2. `c_ent` é a mesma matriz que `c_col` (coleta = entrega nas tabelas); confirmar se é intencional.
 3. MT em α=1 tem soluções ótimas múltiplas: o custo AC da solução do MT varia com `Seed`; propor critério de desempate/`Seed`/`Threads` fixos. `MIPGap` padrão 1e-4.
 4. Não há grade p × α × Q, seleção de casos "redes parecidas/diferentes", nem VRP/CVRP.
 5. I7 sem `NodeCount`; app sem MT e MAC lado a lado e sem seletor de Q; instância de 53 nós sem execução registrada.
-Resolvidas no passo 2: retornos de erro com 4 valores; x em [0,1] com extração completa e Σx = 1; `tabela_alpha.py` roda. No passo 3: α {0,2; 0,8} e `C_AC_*`/`B_AC`; I8–I10; cópia datada do CSV. Conferência final (2026-12-06): tabela confere com a planilha em α = 0; 0,3; 0,5; 0,75.
+Resolvidas no passo 4: p, α, `time_limit` e instância padrão em `configs/parametros.py` (sem mudança de comportamento). Resolvidas no passo 2: retornos de erro com 4 valores; x em [0,1] com extração completa e Σx = 1; `tabela_alpha.py` roda. No passo 3: α {0,2; 0,8} e `C_AC_*`/`B_AC`; I8–I10; cópia datada do CSV. Conferência final (2026-12-06): tabela confere com a planilha em α = 0; 0,3; 0,5; 0,75.
 
 ## Regra de manutenção
 A cada mudança no código: (1) adicionar uma entrada no `CHANGELOG.md`; (2) atualizar o arquivo de `docs/` afetado; (3) atualizar a data e o status dos testes no `CONTEXTO.md`; (4) remover de `07_pendencias.md` o que foi resolvido. Os números de linha citados referem-se ao commit indicado no topo de cada arquivo.

@@ -1,6 +1,6 @@
 # 05 — Testes
 
-Referência: commit b335f6b + alterações do passo 3 (ainda não commitadas)
+Referência: commit 9bccdac + alterações do passo 4 (ainda não commitadas)
 
 Objetivo: **congelar o comportamento correto** dos cálculos de custo antes de corrigir bugs. Nenhum teste altera código-fonte.
 
@@ -34,7 +34,7 @@ Monta: `x = {(i,j,1,1): 1.0}` para todo par de `flow` (todo o fluxo pelo hub 1; 
 | Função | Calcula e compara | Esperado | Bug que pega | Gurobi |
 |---|---|---|---|---|
 | `test_total_igual_objetivo_manual` | `perfil["custo_total"]` = `Σ w·x·(c_col[i,k]+c_hub[k,m]+c_ent[m,j])` | igualdade | indicador usar fórmula diferente do objetivo do MAC (c ou α a mais, termo interno à parte, matriz trocada) | não |
-| `test_valores_fixos` | coleta, entrega, inter-hub, total | 128702,484587; 128702,484587; 0; 257404,969173 | mudança silenciosa nas matrizes (ex.: reintrodução do erro de transposição de `c_ent`, `utilidades.py:87`) | não |
+| `test_valores_fixos` | coleta, entrega, inter-hub, total | 128702,484587; 128702,484587; 0; 257404,969173 | mudança silenciosa nas matrizes (ex.: reintrodução do erro de transposição de `c_ent`, `utilidades.py:89`) | não |
 | `test_total_e_soma_das_partes` | `total = coleta + entrega + inter_hub` | igualdade | componente fora do total | não |
 | `test_custo_por_pacote` | `custo_por_pacote = total / Σ flow` | igualdade | divisor errado (ex.: nº de pares) | não |
 | `test_fluxo_zero_levanta_value_error` | `indicador5_perfil_custos` com todos os fluxos 0 | `ValueError` | divisão por zero ou NaN silencioso | não |
@@ -69,9 +69,9 @@ Fixture `resolvido` (escopo `module`): `run_model` para `multiple_normal` e `mul
 Verifica que os caminhos de erro devolvem 4 valores e que `run_model` não quebra.
 | Função | Monta | Verifica | Bug que pega | Gurobi |
 |---|---|---|---|---|
-| `test_run_model_nao_quebra_quando_gurobi_nao_inicia` | `gp.Model` trocado por função que levanta `GurobiError`; `run_model` para MT e MAC (11 nós, p=5, α=0,5) | `ok is False`, sem chave `error` (falha tratada, sem "unpack"), `selected_hubs == []`, `x_values == {}` | retorno de 3 valores na linha 72 | não (só o import) |
-| `test_erro_na_otimizacao_devolve_4_valores` | modelo real do Gurobi (3 nós) com `optimize()` substituído por `GurobiError` | `len(resultado) == 4` e `resultado[1:] == ([], {}, {})` | linha 161 | sim (cria o modelo) |
-| `test_sem_solucao_devolve_4_valores` | idem com `optimize()` vazio (`SolCount = 0`) | idem | linha 166 | sim (cria o modelo) |
+| `test_run_model_nao_quebra_quando_gurobi_nao_inicia` | `gp.Model` trocado por função que levanta `GurobiError`; `run_model` para MT e MAC (11 nós, p=5, α=0,5) | `ok is False`, sem chave `error` (falha tratada, sem "unpack"), `selected_hubs == []`, `x_values == {}` | retorno de 3 valores na linha 110 | não (só o import) |
+| `test_erro_na_otimizacao_devolve_4_valores` | modelo real do Gurobi (3 nós) com `optimize()` substituído por `GurobiError` | `len(resultado) == 4` e `resultado[1:] == ([], {}, {})` | linha 202 | sim (cria o modelo) |
+| `test_sem_solucao_devolve_4_valores` | idem com `optimize()` vazio (`SolCount = 0`) | idem | linha 207 | sim (cria o modelo) |
 
 ## `tests/test_extracao_x.py` — extração de x (grupo B, sem Gurobi)
 Testa `multiple_allocation._extrair_solucao(valores_x, flow)`, função pura. Importa `gurobipy` (não precisa de licença).

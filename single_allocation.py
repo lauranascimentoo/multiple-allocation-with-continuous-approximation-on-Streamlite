@@ -13,6 +13,7 @@ import time
 
 import gurobipy as gp
 from gurobipy import GRB
+from configs.parametros import TIME_LIMIT_PADRAO
 
 from utilidades import ExecutionTimeLimitReached, write_execution_log
 
@@ -43,7 +44,7 @@ def _solve_single_allocation_p_hub(
     c_hub,
     p,
     instance_path,
-    time_limit=300,
+    time_limit=TIME_LIMIT_PADRAO,
     execution_log_path="Logs/gurobi_execucoes.log",
 ):
     start_time = time.perf_counter()

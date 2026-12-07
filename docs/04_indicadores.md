@@ -1,6 +1,6 @@
 # 04 — Indicadores
 
-Referência: commit b335f6b + alterações do passo 3 (ainda não commitadas)
+Referência: commit 9bccdac + alterações do passo 4 (ainda não commitadas)
 
 Todos em `utils/indicadores_de_comparacao.py`, agregados por `comparar_solucoes` (`:244`) e chamados por `executar_comparacao` (`:297`), que valida `ok`, `params`, α e a igualdade de `flow`, `c_col`, `c_ent`, `c_hub_matrix` entre as duas soluções.
 
@@ -41,14 +41,14 @@ Escolhida a (b). A planilha não traz a fórmula; a escolha reproduz seus valore
 Desde o passo 3, o app usa as mesmas funções puras (`agregar_uso_hubs`, `agregar_arcos`); a saída dele não mudou (verificado: `repr` idêntico em 12 comparações, MT e MAC, α ∈ {0; 0,5; 1}).
 | Função (`app_streamlit.py`) | Indicador | Observação |
 |---|---|---|
-| `route_hub_usage_analysis` (:227) | **I8** | usa `agregar_uso_hubs` com as rotas de `selected_routes` (x = 1); acrescenta nº de rotas |
-| `flow_arc_analysis` (:199) | **I9** (só o tipo inter-hub) | usa `agregar_arcos`; também lista arcos de coleta e entrega |
-| `financial_segment_analysis` (:273) | **I5** (mesma decomposição) | calcula a partir de `route_costs` (`selected_routes`), não de `x_values` |
-| `route_hub_cost_analysis` (:248) | nenhum | custo por grupo um hub × dois hubs |
+| `route_hub_usage_analysis` (:228) | **I8** | usa `agregar_uso_hubs` com as rotas de `selected_routes` (x = 1); acrescenta nº de rotas |
+| `flow_arc_analysis` (:200) | **I9** (só o tipo inter-hub) | usa `agregar_arcos`; também lista arcos de coleta e entrega |
+| `financial_segment_analysis` (:274) | **I5** (mesma decomposição) | calcula a partir de `route_costs` (`selected_routes`), não de `x_values` |
+| `route_hub_cost_analysis` (:249) | nenhum | custo por grupo um hub × dois hubs |
 Diferença: o app parte de `selected_routes` (uma rota por par, só desenho/resumo); I8–I10 partem de `x_values`. São iguais quando x é inteiro.
 
 ## Colunas "Objetivo" e "Status" da planilha
-`Objetivo T` e `Objetivo AC` = `objective` (`ObjVal`) do Gurobi de cada modelo (`utils/run_model.py:131`). **Escalas diferentes:** o do MT está em km·pacote e o do MAC em custo AC, então não se comparam. A comparação entre modelos usa I5/I6. `Status T/AC` vem de `tabela_alpha.py::_status` (:26): "Ótimo", "Limite de tempo" ou "Status n".
+`Objetivo T` e `Objetivo AC` = `objective` (`ObjVal`) do Gurobi de cada modelo (`utils/run_model.py:131`). **Escalas diferentes:** o do MT está em km·pacote e o do MAC em custo AC, então não se comparam. A comparação entre modelos usa I5/I6. `Status T/AC` vem de `tabela_alpha.py::_status` (:27): "Ótimo", "Limite de tempo" ou "Status n".
 
 ## C_AC_ST, C_AC_SAC e B_AC (%)
 Últimas três colunas do CSV. `C_AC_ST` = `I5 - Custo total T`; `C_AC_SAC` = `I5 - Custo total AC`; `B_AC (%)` = `100·(C_AC_ST − C_AC_SAC)/C_AC_ST`, calculado direto em `tabela_alpha.py::gerar` (igual a `I6` com `rel 1e-9`). C_AC é o **custo total** pela função AC, não o custo de acesso.

@@ -1,16 +1,16 @@
 # 06 — Experimentos
 
-Referência: commit b335f6b + alterações do passo 3 (ainda não commitadas)
+Referência: commit 9bccdac + alterações do passo 4 (ainda não commitadas)
 
 ## Scripts de execução
 | Script | Roda | Parâmetros | Salva | Estado |
 |---|---|---|---|---|
-| `utils/tabela_alpha.py` | MT e MAC (`run_model`) para cada α; `executar_comparacao`; uma linha por α | `ALPHAS=[0, 0.1, 0.2, 0.3, 0.5, 0.75, 0.8, 1]`, `INSTANCE=sp11_intermediarias_instancia_completa.txt`, `N_LIMIT=11`, `P=5`, `TIME_LIMIT=300` (`:19-23`) | `outputs/tabela_alpha_indicadores.csv` e uma cópia `outputs/tabela_alpha_p{P}_n{N}_{AAAA-MM-DD}.csv` (`:212-`) | Roda: `python -m utils.tabela_alpha` (8 linhas, ~10 s) |
+| `utils/tabela_alpha.py` | MT e MAC (`run_model`) para cada α; `executar_comparacao`; uma linha por α | `ALPHAS = list(GRADE_ALPHA)` = [0, 0.1, 0.2, 0.3, 0.5, 0.75, 0.8, 1], `INSTANCE=sp11_intermediarias_instancia_completa.txt`, `N_LIMIT=11`, `P=5`, `TIME_LIMIT=300` (`:20-24`) | `outputs/tabela_alpha_indicadores.csv` e uma cópia `outputs/tabela_alpha_p{P}_n{N}_{AAAA-MM-DD}.csv` (`:213-`) | Roda: `python -m utils.tabela_alpha` (8 linhas, ~10 s) |
 | `test.py` | MT em instâncias CAB (`data/CABdata/*`, `okelly.txt`, `CAB25.txt`) via `solve_multiple_allocation_normal` | `--p`, `--alpha`, `--n`, `--time-limit`; padrão `15.3.4`, p=3, α=0,4, 300 s | só stdout | Manual, sem asserts |
 | `app_streamlit.py` | uma execução por clique | instância, nº de nós, p, α, `time_limit` (barra lateral) | `outputs/sp_solution_{modelo}.png`; resultados na sessão | Funciona; sem Q |
 
 ## CSV de `tabela_alpha.py`
-Formato (`escrever_csv`, `:203`): separador `;`, vírgula decimal, 4 casas (arredonda só ao escrever, depois das comparações), `utf-8-sig` (BOM) para Excel/Google Sheets. NaN vira célula vazia. Colunas, nesta ordem (47):
+Formato (`escrever_csv`, `:204`): separador `;`, vírgula decimal, 4 casas (arredonda só ao escrever, depois das comparações), `utf-8-sig` (BOM) para Excel/Google Sheets. NaN vira célula vazia. Colunas, nesta ordem (47):
 | Bloco | Colunas | Significado |
 |---|---|---|
 | 1 | `alpha` | α usado nos dois modelos |

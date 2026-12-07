@@ -18,12 +18,13 @@ if str(ROOT) not in sys.path:
 import pytest  # noqa: E402
 
 from utilidades import load_sp_instance  # noqa: E402
+from configs.parametros import INSTANCIA_11, P_PADRAO  # noqa: E402
 
-INSTANCE_REL = "data/SPdata/sp11_intermediarias_instancia_completa.txt"
+INSTANCE_REL = INSTANCIA_11
 INSTANCE_PATH = ROOT / INSTANCE_REL
 
 
-def _carregar(alpha, p=5):
+def _carregar(alpha, p=P_PADRAO):
     data = load_sp_instance(INSTANCE_PATH, n_limit=11, override_p=p, alpha=alpha)
     assert len(data["nodes"]) == 11
     assert len(data["flow"]) == 110

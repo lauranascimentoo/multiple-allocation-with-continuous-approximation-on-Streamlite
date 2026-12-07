@@ -11,6 +11,8 @@ from matplotlib.cm import ScalarMappable
 from matplotlib.colors import LinearSegmentedColormap, Normalize
 from matplotlib.lines import Line2D
 
+from configs.parametros import ALPHA_PADRAO, P_PADRAO
+
 
 def _haversine_km(first, second):
     """Distancia geodesica em km entre coordenadas (latitude, longitude)."""
@@ -22,7 +24,7 @@ def _haversine_km(first, second):
     return 6371.0 * 2 * math.atan2(math.sqrt(value), math.sqrt(1 - value))
 
 
-def load_sp_instance(file_path, n_limit=None, override_p=None, alpha=0.75):
+def load_sp_instance(file_path, n_limit=None, override_p=None, alpha=ALPHA_PADRAO):
     """Le a instancia SP: coordenadas, demanda, custos CA e parametros nomeados."""
     with open(file_path, "r", encoding="utf-8") as file:
         lines = [line.strip() for line in file if line.strip()]
@@ -99,7 +101,7 @@ def load_sp_instance(file_path, n_limit=None, override_p=None, alpha=0.75):
         for k in nodes for m in nodes
     }
 
-    p = min(int(override_p) if override_p is not None else 5, n)
+    p = min(int(override_p) if override_p is not None else P_PADRAO, n)
     
     return {
         "nodes": nodes,

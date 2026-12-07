@@ -1,8 +1,15 @@
 # CHANGELOG
 
-Referência: commit b335f6b + alterações do passo 3 (ainda não commitadas)
+Referência: commit 9bccdac + alterações do passo 4 (ainda não commitadas)
 
 Entradas mais recentes primeiro. Datas = data do commit (`git log`). "Testes": até 2026-12-05 não havia testes automatizados.
+
+## 2026-12-07 — Passo 4: configuração centralizada
+**O que mudou:** novo `configs/parametros.py` (`P_PADRAO`, `ALPHA_PADRAO`, `TIME_LIMIT_PADRAO`, `MIP_GAP_PADRAO`, `INSTANCIA_11/53/PADRAO`, `Q_BASE`, `GRADE_*`); `utilidades.py`, `app_streamlit.py`, `multiple_allocation.py`, `multiple_allocation_normal.py`, `single_allocation.py`, `utils/tabela_alpha.py` e `tests/conftest.py` passam a importar esses valores. O default morto `"50.3"` do app virou `INSTANCIA_PADRAO`. `MIP_GAP_PADRAO = None` só aplica `MIPGap` se não for `None` (sem efeito hoje).
+**Por quê:** p, α e `time_limit` apareciam fixos em vários arquivos. Nenhum valor mudou.
+**Arquivos:** `configs/parametros.py`, os 7 arquivos acima, `docs/`.
+**Testes:** `pytest -v`: 36 passed; `pytest -m "not gurobi"`: 25 passed, 11 deselected. `python -m utils.tabela_alpha`: CSV idêntico ao anterior, exceto as 16 células de `I7 - Tempo T/AC`. App abre com p = 5, α = 0,75, `time_limit` = 300 e a instância de 11 nós.
+**Commit:** não feito (a pedido); mensagem sugerida: `Centraliza configuração de p, alpha, Q, time_limit e grade`.
 
 ## 2026-12-06 — Conferência final dos passos 1 a 3
 **O que mudou:** só `docs/`: pendências sobre versões da instância, `c_ent` = `c_col` e empate do MT em α=1 (com 3 execuções e variação por `Seed`); nota em `02_dados_e_parametros.md`; `07_pendencias.md` sem itens resolvidos (`pytest` já está em `requirements.txt`).

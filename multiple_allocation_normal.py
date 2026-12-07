@@ -12,6 +12,7 @@ com CA para evitar duas implementacoes divergentes da mesma formulacao.
 """
 
 from multiple_allocation import solve_multiple_allocation_p_hub
+from configs.parametros import TIME_LIMIT_PADRAO
 
 def solve_multiple_allocation_normal(
     nodes,
@@ -20,7 +21,7 @@ def solve_multiple_allocation_normal(
     p,
     alpha,
     instance_path,
-    time_limit=300,
+    time_limit=TIME_LIMIT_PADRAO,
     execution_log_path="Logs/gurobi_execucoes.log",
 ):
     """Resolve o Multiple tradicional convertendo distancias em matrizes de custo."""
